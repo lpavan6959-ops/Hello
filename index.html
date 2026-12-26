@@ -1,0 +1,3668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="MBBS Map — Offline-indexed medical textbook search and study mapper powered by your own OCR PDFs and Gemini API key.">
+  <meta name="theme-color" content="#1b7470">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231b7470'/%3E%3Ctext x='50%25' y='53%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='sans-serif' font-size='36' font-weight='700'%3EM%3C/text%3E%3C/svg%3E">
+  <title>MBBS Map</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: hsl(40, 26%, 97%);
+      --surface: hsl(0, 0%, 100%);
+      --surface-subtle: hsl(40, 20%, 94%);
+      --surface-hover: hsl(178, 28%, 95%);
+      --ink: hsl(215, 28%, 16%);
+      --ink-muted: hsl(215, 14%, 44%);
+      --ink-faint: hsl(215, 12%, 58%);
+      --border: hsl(214, 18%, 87%);
+      --border-strong: hsl(214, 16%, 76%);
+      --accent: hsl(178, 62%, 27%);
+      --accent-hover: hsl(178, 64%, 22%);
+      --accent-soft: hsl(178, 42%, 93%);
+      --accent-ink: hsl(0, 0%, 100%);
+      --star: hsl(36, 92%, 44%);
+      --star-bg: hsl(43, 88%, 95%);
+      --star-border: hsl(40, 68%, 82%);
+      --danger: hsl(4, 68%, 46%);
+      --danger-soft: hsl(4, 72%, 96%);
+      --danger-border: hsl(4, 52%, 82%);
+      --ok: hsl(152, 54%, 30%);
+      --ok-soft: hsl(152, 48%, 93%);
+      --ok-border: hsl(152, 34%, 76%);
+      --warn: hsl(32, 78%, 38%);
+      --warn-soft: hsl(36, 85%, 94%);
+      --warn-border: hsl(36, 58%, 78%);
+      --shadow-sm: 0 1px 2px rgba(20, 32, 44, 0.05);
+      --shadow-md: 0 4px 16px rgba(20, 32, 44, 0.08);
+      --shadow-lg: 0 -6px 32px rgba(15, 25, 35, 0.16);
+      --radius: 14px;
+      --radius-sm: 10px;
+      --radius-xs: 7px;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+      --nav-h: 64px;
+      --header-h: 56px;
+    }
+
+    [data-theme="dark"] {
+      --bg: hsl(216, 22%, 11%);
+      --surface: hsl(216, 20%, 15%);
+      --surface-subtle: hsl(216, 18%, 20%);
+      --surface-hover: hsl(178, 22%, 19%);
+      --ink: hsl(210, 20%, 93%);
+      --ink-muted: hsl(214, 14%, 68%);
+      --ink-faint: hsl(214, 12%, 52%);
+      --border: hsl(216, 16%, 24%);
+      --border-strong: hsl(216, 16%, 34%);
+      --accent: hsl(176, 50%, 44%);
+      --accent-hover: hsl(176, 52%, 50%);
+      --accent-soft: hsl(178, 30%, 20%);
+      --accent-ink: hsl(216, 28%, 10%);
+      --star: hsl(40, 92%, 56%);
+      --star-bg: hsl(40, 32%, 19%);
+      --star-border: hsl(40, 38%, 32%);
+      --danger: hsl(4, 72%, 62%);
+      --danger-soft: hsl(4, 34%, 19%);
+      --danger-border: hsl(4, 38%, 32%);
+      --ok: hsl(152, 50%, 52%);
+      --ok-soft: hsl(152, 30%, 18%);
+      --ok-border: hsl(152, 32%, 30%);
+      --warn: hsl(36, 82%, 60%);
+      --warn-soft: hsl(34, 34%, 19%);
+      --warn-border: hsl(34, 38%, 32%);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+      --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.34);
+      --shadow-lg: 0 -8px 36px rgba(0, 0, 0, 0.48);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      font-size: 16px;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    /* Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: var(--header-h);
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 16px;
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+
+    .topbar-inner {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 700;
+      font-size: 1.06rem;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-chip {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      color: var(--ink-muted);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .status-chip.offline {
+      background: var(--warn-soft);
+      color: var(--warn);
+      border-color: var(--warn-border);
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--surface-subtle);
+      color: var(--ink);
+    }
+
+    /* Main Content */
+    .main {
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 18px 16px calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 28px);
+    }
+
+    .screen {
+      display: none;
+      animation: fadeIn 0.18s ease;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Typography */
+    h1 {
+      font-size: 1.4rem;
+      line-height: 1.25;
+      letter-spacing: -0.025em;
+      margin: 0 0 6px;
+      font-weight: 700;
+    }
+
+    h2 {
+      font-size: 1.05rem;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+      margin: 0 0 8px;
+      font-weight: 650;
+    }
+
+    .subtitle {
+      margin: 0 0 18px;
+      color: var(--ink-muted);
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 14px;
+    }
+
+    .card-compact {
+      padding: 14px 16px;
+    }
+
+    /* Forms */
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--ink);
+    }
+
+    .label-hint {
+      font-weight: 400;
+      color: var(--ink-faint);
+      margin-left: 4px;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="search"],
+    select {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 13px;
+      font-size: 1rem;
+      font-family: var(--font-sans);
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .input-row input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .help-text {
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+      margin-top: 6px;
+      line-height: 1.45;
+    }
+
+    .help-text a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 46px;
+      padding: 10px 18px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-family: var(--font-sans);
+      font-size: 0.94rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.08s ease, border-color 0.15s ease, color 0.15s ease;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+
+    .btn:disabled {
+      opacity: 0.56;
+      cursor: not-allowed;
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    .btn-sm {
+      min-height: 36px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      border-radius: var(--radius-xs);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-subtle);
+    }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: var(--danger-border);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      filter: brightness(0.96);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-row > .btn {
+      flex: 1;
+      min-width: 120px;
+    }
+
+    /* Notices / Alerts */
+    .notice {
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+      line-height: 1.48;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--ink);
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .notice.ok {
+      background: var(--ok-soft);
+      border-color: var(--ok-border);
+      color: var(--ok);
+    }
+
+    .notice.error {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+      color: var(--danger);
+    }
+
+    .notice.warn {
+      background: var(--warn-soft);
+      border-color: var(--warn-border);
+      color: var(--warn);
+    }
+
+    .notice.info {
+      background: var(--accent-soft);
+      border-color: transparent;
+      color: var(--accent);
+    }
+
+    /* Privacy checklist */
+    .privacy-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 8px;
+    }
+
+    .privacy-list li {
+      font-size: 0.84rem;
+      color: var(--ink-muted);
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      line-height: 1.42;
+    }
+
+    .privacy-dot {
+      color: var(--accent);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    /* Upload area */
+    .upload-drop {
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius);
+      padding: 20px 16px;
+      text-align: center;
+      background: var(--surface-subtle);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .upload-drop:hover,
+    .upload-drop.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .upload-drop-title {
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--ink);
+    }
+
+    .upload-drop-sub {
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+    }
+
+    .hidden-input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Progress bar */
+    .progress-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .progress-track {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--accent);
+      transition: width 0.2s ease;
+    }
+
+    .progress-detail {
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+      margin-top: 6px;
+      word-break: break-word;
+    }
+
+    /* Book list */
+    .books-summary {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin: 18px 0 10px;
+      flex-wrap: wrap;
+    }
+
+    .books-summary-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+    }
+
+    .books-summary-meta {
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+    }
+
+    .book-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px 14px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .book-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .book-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .subject-tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 650;
+      letter-spacing: 0.01em;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 5px;
+    }
+
+    .book-name {
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: var(--ink);
+      word-break: break-word;
+      line-height: 1.35;
+    }
+
+    .book-stats {
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+      margin-top: 3px;
+    }
+
+    .delete-confirm {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 0.82rem;
+      color: var(--danger);
+      flex-wrap: wrap;
+    }
+
+    /* Search screen */
+    .search-meta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 14px 0 12px;
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+
+    .filter-pill {
+      min-height: 34px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink-muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .filter-pill.active {
+      background: var(--star-bg);
+      color: var(--star);
+      border-color: var(--star-border);
+    }
+
+    /* History chips */
+    .history-wrap {
+      margin-top: 14px;
+    }
+
+    .history-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .history-label {
+      font-size: 0.78rem;
+      font-weight: 650;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-faint);
+    }
+
+    .text-link-btn {
+      background: none;
+      border: none;
+      padding: 4px 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      cursor: pointer;
+      font-family: var(--font-sans);
+    }
+
+    .text-link-btn:hover {
+      color: var(--danger);
+    }
+
+    .history-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .history-chip {
+      display: inline-flex;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      font-size: 0.82rem;
+      max-width: 100%;
+    }
+
+    .history-chip-main {
+      background: none;
+      border: none;
+      color: var(--ink);
+      padding: 6px 10px 6px 12px;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 240px;
+    }
+
+    .history-chip-main:hover {
+      background: var(--surface-subtle);
+    }
+
+    .history-chip-del {
+      background: none;
+      border: none;
+      border-left: 1px solid var(--border);
+      color: var(--ink-faint);
+      padding: 6px 9px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      line-height: 1;
+    }
+
+    .history-chip-del:hover {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    /* Results */
+    .section-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 14px;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .section-header {
+      width: 100%;
+      background: var(--surface-subtle);
+      border: none;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      font-family: var(--font-sans);
+      color: var(--ink);
+    }
+
+    .section-header.collapsed {
+      border-bottom: none;
+    }
+
+    .section-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: -0.01em;
+    }
+
+    .section-count {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .section-body {
+      padding: 4px 0;
+    }
+
+    .section-body.hidden {
+      display: none;
+    }
+
+    .sentence-btn {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      padding: 13px 16px;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      transition: background 0.12s ease;
+    }
+
+    .sentence-btn:last-child {
+      border-bottom: none;
+    }
+
+    .sentence-btn:hover {
+      background: var(--surface-hover);
+    }
+
+    .sentence-btn.important {
+      background: var(--star-bg);
+    }
+
+    .sentence-btn.important:hover {
+      filter: brightness(0.98);
+    }
+
+    .link-phrase {
+      display: block;
+      font-style: italic;
+      color: var(--ink-faint);
+      font-size: 0.84rem;
+      margin-bottom: 3px;
+      line-height: 1.4;
+    }
+
+    .sentence-line {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      font-family: var(--font-serif);
+      font-size: 1rem;
+      line-height: 1.62;
+      color: var(--ink);
+    }
+
+    .star-mark {
+      color: var(--star);
+      font-size: 1rem;
+      line-height: 1.6;
+      flex-shrink: 0;
+      font-family: var(--font-sans);
+    }
+
+    .sentence-text {
+      flex: 1;
+      min-width: 0;
+      word-break: break-word;
+    }
+
+    .citation-row {
+      margin-top: 6px;
+      font-size: 0.76rem;
+      color: var(--ink-muted);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .cite-subject {
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .cite-dot {
+      color: var(--ink-faint);
+    }
+
+    .cite-hint {
+      margin-left: auto;
+      font-size: 0.72rem;
+      color: var(--ink-faint);
+    }
+
+    /* Empty / Loading states */
+    .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      background: var(--surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius);
+      color: var(--ink-muted);
+    }
+
+    .empty-state-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .empty-state-desc {
+      font-size: 0.88rem;
+      line-height: 1.5;
+      max-width: 400px;
+      margin: 0 auto 14px;
+    }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2.5px solid var(--border-strong);
+      border-top-color: var(--accent);
+      animation: spin 0.75s linear infinite;
+      flex-shrink: 0;
+    }
+
+    .btn .spinner {
+      border-color: rgba(255,255,255,0.35);
+      border-top-color: currentColor;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loading-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-top: 12px;
+      font-size: 0.9rem;
+      color: var(--ink-muted);
+    }
+
+    /* Bottom navigation */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 45;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      display: flex;
+      justify-content: center;
+    }
+
+    .bottom-nav-inner {
+      width: 100%;
+      max-width: 720px;
+      height: var(--nav-h);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-family: var(--font-sans);
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--ink-faint);
+      cursor: pointer;
+      position: relative;
+      transition: color 0.15s ease;
+    }
+
+    .nav-btn.active {
+      color: var(--accent);
+    }
+
+    .nav-btn.active::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 24%;
+      right: 24%;
+      height: 3px;
+      border-radius: 0 0 3px 3px;
+      background: var(--accent);
+    }
+
+    .nav-icon {
+      font-size: 1.15rem;
+      line-height: 1;
+    }
+
+    .nav-badge {
+      position: absolute;
+      top: 8px;
+      right: calc(50% - 22px);
+      min-width: 17px;
+      height: 17px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: 0.66rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Full-page reader modal (bottom sheet on mobile) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(15, 23, 34, 0.56);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding-top: 28px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 720px;
+      max-height: 90dvh;
+      background: var(--surface);
+      border-radius: 18px 18px 0 0;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: slideUp 0.2s ease;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(28px); opacity: 0.8; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .modal-handle {
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      margin: 9px auto 4px;
+      flex-shrink: 0;
+    }
+
+    .modal-header {
+      padding: 10px 16px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .modal-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      line-height: 1.3;
+      word-break: break-word;
+    }
+
+    .modal-subtitle {
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+      margin-top: 3px;
+    }
+
+    .modal-body {
+      padding: 16px 18px 24px;
+      overflow-y: auto;
+      font-family: var(--font-serif);
+      font-size: 0.98rem;
+      line-height: 1.7;
+      color: var(--ink);
+      white-space: pre-wrap;
+      word-break: break-word;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .page-highlight {
+      background: var(--star-bg);
+      color: var(--ink);
+      border-bottom: 2px solid var(--star);
+      padding: 1px 2px;
+      border-radius: 3px;
+    }
+
+    .modal-footer {
+      padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .modal-page-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    /* Key status display */
+    .key-status-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .key-status-value {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.84rem;
+      color: var(--ink);
+      word-break: break-all;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (min-width: 640px) {
+      .modal-backdrop {
+        align-items: center;
+        padding: 24px;
+      }
+      .modal-sheet {
+        border-radius: 18px;
+        max-height: 82dvh;
+      }
+      .modal-handle {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">M</span>
+        <span>MBBS Map</span>
+      </div>
+      <div class="topbar-actions">
+        <span id="statusChip" class="status-chip">Loading…</span>
+        <button id="themeToggle" class="icon-btn" type="button" aria-label="Toggle dark mode" title="Toggle reading theme">
+          <span id="themeIcon" aria-hidden="true">☾</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- SCREEN 1: API KEY -->
+    <section id="screenKey" class="screen" aria-labelledby="keyHeading">
+      <h1 id="keyHeading">Connect your Gemini key</h1>
+      <p class="subtitle">MBBS Map runs completely on your phone with no server. Add your own Gemini API key to organize textbook sentences into study headings.</p>
+
+      <div class="card">
+        <div id="savedKeyBox" class="key-status-box hidden">
+          <div>
+            <div style="font-size:0.74rem;font-weight:600;color:var(--ink-faint);margin-bottom:2px;">SAVED ON THIS DEVICE</div>
+            <div id="savedKeyMasked" class="key-status-value"></div>
+          </div>
+          <span id="savedKeyBadge" class="status-chip">Saved</span>
+        </div>
+
+        <form id="keyForm" autocomplete="off">
+          <div class="field">
+            <label for="apiKeyInput">Gemini API key</label>
+            <div class="input-row">
+              <input id="apiKeyInput" type="password" inputmode="text" autocomplete="off" spellcheck="false" placeholder="Paste your Gemini API key">
+              <button id="toggleKeyVisBtn" class="btn btn-secondary btn-sm" type="button" style="min-height:46px;">Show</button>
+            </div>
+            <div class="help-text">
+              Need a key? Create one in
+              <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>.
+              It is saved only in this browser and never stored in code.
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button id="testSaveKeyBtn" class="btn btn-primary" type="submit">Test &amp; Save Key</button>
+            <button id="clearKeyBtn" class="btn btn-danger hidden" type="button">Remove Key</button>
+          </div>
+        </form>
+
+        <div id="keyMessage" class="notice hidden" role="status" aria-live="polite"></div>
+
+        <div id="keyContinueWrap" class="hidden" style="margin-top:12px;">
+          <button id="continueToBooksBtn" class="btn btn-secondary btn-block" type="button">Continue to Books →</button>
+        </div>
+      </div>
+
+      <div class="card card-compact">
+        <h2>How your key is kept safe</h2>
+        <ul class="privacy-list">
+          <li><span class="privacy-dot">•</span><span>Stored locally inside your phone browser (<code>localStorage</code>).</span></li>
+          <li><span class="privacy-dot">•</span><span>Sent only to Google (<code>generativelanguage.googleapis.com</code>) inside the <code>x-goog-api-key</code> header.</span></li>
+          <li><span class="privacy-dot">•</span><span>Never placed in the URL, page code, or any third-party server.</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: BOOKS -->
+    <section id="screenBooks" class="screen" aria-labelledby="booksHeading">
+      <h1 id="booksHeading">Your textbooks</h1>
+      <p class="subtitle">Pick a subject and upload searchable (OCR) PDFs. Each PDF is read once, text-only, and indexed right on your phone.</p>
+
+      <div class="card">
+        <div class="field">
+          <label for="subjectSelect">Subject</label>
+          <select id="subjectSelect"></select>
+        </div>
+
+        <div class="field">
+          <label for="pdfFileInput">Upload OCR PDF files</label>
+          <div id="uploadDropZone" class="upload-drop" role="button" tabindex="0" aria-controls="pdfFileInput">
+            <div class="upload-drop-title">Tap to choose PDF file(s)</div>
+            <div class="upload-drop-sub">Images, diagrams &amp; tables are ignored · Min 60% pages with &gt;100 chars</div>
+          </div>
+          <input id="pdfFileInput" class="hidden-input" type="file" accept=".pdf,application/pdf" multiple>
+        </div>
+
+        <div id="uploadProgressBox" class="progress-box hidden" aria-live="polite">
+          <div class="progress-meta">
+            <span id="uploadPhaseText">Preparing…</span>
+            <span id="uploadPercentText">0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="uploadProgressFill" class="progress-fill"></div>
+          </div>
+          <div id="uploadDetailText" class="progress-detail"></div>
+        </div>
+
+        <div id="uploadMessage" class="notice hidden" role="status" aria-live="polite"></div>
+      </div>
+
+      <div class="books-summary">
+        <span class="books-summary-title">Saved books</span>
+        <span id="booksSummaryMeta" class="books-summary-meta">0 books</span>
+      </div>
+
+      <div id="booksListContainer"></div>
+    </section>
+
+    <!-- SCREEN 3: SEARCH -->
+    <section id="screenSearch" class="screen" aria-labelledby="searchHeading">
+      <h1 id="searchHeading">Map a topic</h1>
+      <p class="subtitle">Searches only your indexed books on this phone. Every displayed sentence comes directly from your PDFs.</p>
+
+      <div class="card">
+        <form id="searchForm" autocomplete="off">
+          <div class="field">
+            <label for="topicInput">Topic or phrase</label>
+            <input id="topicInput" type="search" placeholder="e.g. Dengue fever">
+          </div>
+          <div class="field">
+            <label for="synonymsInput">Synonyms <span class="label-hint">(optional, comma-separated)</span></label>
+            <input id="synonymsInput" type="text" placeholder="e.g. breakbone fever, DHF">
+          </div>
+          <button id="searchSubmitBtn" class="btn btn-primary btn-block" type="submit">Search &amp; Map Topic</button>
+        </form>
+
+        <div id="historyWrap" class="history-wrap hidden">
+          <div class="history-head">
+            <span class="history-label">Saved searches (offline cache)</span>
+            <button id="clearHistoryBtn" class="text-link-btn" type="button">Clear all</button>
+          </div>
+          <div id="historyList" class="history-list"></div>
+        </div>
+      </div>
+
+      <div id="searchStatus"></div>
+      <div id="resultsToolbar" class="search-meta-bar hidden">
+        <span id="resultsSummaryText"></span>
+        <button id="importantFilterBtn" class="filter-pill" type="button" aria-pressed="false">★ Important only</button>
+      </div>
+      <div id="resultsContainer"></div>
+      <div id="showMoreWrap" class="hidden" style="margin-top:14px;">
+        <button id="showMoreBtn" class="btn btn-secondary btn-block" type="button">Show more</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav" aria-label="Main navigation">
+    <div class="bottom-nav-inner">
+      <button id="navSearch" class="nav-btn" type="button" data-screen="search">
+        <span class="nav-icon" aria-hidden="true">⌕</span>
+        <span>Search</span>
+      </button>
+      <button id="navBooks" class="nav-btn" type="button" data-screen="books">
+        <span class="nav-icon" aria-hidden="true">▤</span>
+        <span>Books</span>
+        <span id="booksCountBadge" class="nav-badge hidden">0</span>
+      </button>
+      <button id="navKey" class="nav-btn" type="button" data-screen="key">
+        <span class="nav-icon" aria-hidden="true">⚿</span>
+        <span>API Key</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Full-Page Reader Modal -->
+  <div id="pageModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-sheet">
+      <div class="modal-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <div style="min-width:0;flex:1;">
+          <div id="modalTitle" class="modal-title"></div>
+          <div id="modalSubtitle" class="modal-subtitle"></div>
+        </div>
+        <button id="modalCloseBtn" class="btn btn-secondary btn-sm" type="button" aria-label="Close page view">Close</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+      <div class="modal-footer">
+        <button id="modalPrevBtn" class="btn btn-secondary btn-sm" type="button">← Prev</button>
+        <span id="modalPageLabel" class="modal-page-label"></span>
+        <button id="modalNextBtn" class="btn btn-secondary btn-sm" type="button">Next →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pinned pdf.js legacy build from jsDelivr -->
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.min.js" crossorigin="anonymous"></script>
+
+  <script>
+  (function () {
+    'use strict';
+
+    /* =====================================================================
+       CONSTANTS & STRICT RULES
+       ===================================================================== */
+    const PDFJS_WORKER_URL = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.worker.min.js';
+    const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
+    const PRIMARY_MODEL = 'gemini-3.8-flash';
+    const FALLBACK_MODEL = 'gemini-3.5-flash-lite';
+
+    const LS_KEY_API = 'mbbs_map_gemini_api_key_v1';
+    const LS_KEY_THEME = 'mbbs_map_theme_v1';
+    const DB_NAME = 'mbbs_map_db';
+    const DB_VERSION = 1;
+
+    const MAX_PAYLOAD_CHARS = 40000;
+    const OCR_MIN_CHARS_PER_PAGE = 100;
+    const OCR_MIN_PAGE_RATIO = 0.60;
+    const REQUEST_TIMEOUT_MS = 65000;
+
+    const SUBJECTS = [
+      'Anatomy',
+      'Physiology',
+      'Biochemistry',
+      'Pathology',
+      'Microbiology',
+      'Pharmacology',
+      'Forensic Medicine',
+      'Community Medicine',
+      'ENT',
+      'Ophthalmology',
+      'General Medicine',
+      'General Surgery',
+      'Obstetrics and Gynaecology',
+      'Paediatrics',
+      'Orthopaedics',
+      'Dermatology',
+      'Psychiatry',
+      'Anaesthesiology',
+      'Radiodiagnosis'
+    ];
+
+    const HEADINGS = [
+      'Definition',
+      'Anatomy and Physiology',
+      'Biochemistry',
+      'Etiology',
+      'Pathogenesis',
+      'Pathology',
+      'Clinical Features',
+      'Investigations',
+      'Treatment',
+      'Complications',
+      'Prevention',
+      'Forensic Aspects',
+      'Other'
+    ];
+    const HEADINGS_SET = new Set(HEADINGS);
+
+    // Fixed allow-list of plain connecting words ONLY.
+    // Strictly NO medical terms, NO numbers, NO "not", NO "no", NO negation words.
+    const ALLOWED_LINK_WORDS = new Set([
+      'a', 'an', 'the', 'and', 'or', 'but', 'also', 'too', 'as', 'well',
+      'in', 'addition', 'additionally', 'furthermore', 'moreover', 'besides',
+      'similarly', 'likewise', 'meanwhile', 'subsequently', 'then', 'next',
+      'first', 'second', 'third', 'lastly', 'finally', 'later', 'earlier',
+      'before', 'after', 'during', 'while', 'when', 'where', 'once', 'since',
+      'until', 'however', 'nevertheless', 'nonetheless', 'although', 'though',
+      'yet', 'still', 'instead', 'rather', 'otherwise', 'conversely', 'contrast',
+      'on', 'other', 'hand', 'same', 'time', 'for', 'example', 'instance',
+      'specifically', 'namely', 'particularly', 'especially', 'mainly',
+      'generally', 'usually', 'typically', 'commonly', 'often', 'sometimes',
+      'indeed', 'actually', 'simply', 'briefly', 'overall', 'summary', 'short',
+      'thus', 'therefore', 'hence', 'consequently', 'accordingly', 'result',
+      'so', 'because', 'due', 'to', 'of', 'from', 'by', 'with', 'about',
+      'at', 'into', 'over', 'under', 'between', 'among', 'within', 'through',
+      'across', 'toward', 'towards', 'regarding', 'concerning', 'following',
+      'related', 'leading', 'such', 'that', 'this', 'these', 'those', 'it',
+      'its', 'they', 'their', 'here', 'there', 'above', 'below', 'further',
+      'another', 'both', 'each', 'all', 'more', 'most', 'way', 'part', 'point',
+      'case', 'cases', 'side', 'turn', 'comparison', 'relation', 'particular',
+      'general', 'previous', 'subsequent', 'corresponding', 'paired', 'along',
+      'alongside', 'together', 'separately', 'unlike', 'whereas', 'if',
+      'whenever', 'even', 'just', 'only', 'is', 'are', 'was', 'were', 'be',
+      'been', 'being', 'can', 'may', 'might', 'links', 'connects', 'shows',
+      'adds', 'contrasts', 'compares', 'follows', 'begins', 'continues', 'ends',
+      'applies', 'explains', 'clarifies', 'introduces', 'note', 'added', 'linked'
+    ]);
+
+    // Ultra-common English filler words skipped from the inverted index to save phone storage.
+    // Negations ("not", "no") and medical short tokens ("iv", "mi", "dm", "tb", "mg") are kept.
+    const INDEX_STOP_WORDS = new Set([
+      'the', 'and', 'of', 'to', 'in', 'for', 'on', 'with', 'at', 'by', 'from',
+      'as', 'is', 'was', 'are', 'were', 'be', 'been', 'being', 'have', 'has',
+      'had', 'that', 'this', 'these', 'those', 'it', 'its', 'or', 'an', 'but',
+      'if', 'into', 'than', 'then', 'so', 'we', 'they', 'their', 'them', 'can',
+      'may', 'will', 'shall', 'would', 'could', 'should', 'also', 'such',
+      'which', 'who', 'whom', 'whose', 'when', 'where', 'there', 'here',
+      'very', 'more', 'most', 'other', 'some', 'any', 'all', 'each', 'both',
+      'his', 'her', 'our', 'your', 'you', 'he', 'she', 'about', 'after',
+      'before', 'between', 'during', 'through', 'over', 'under', 'again'
+    ]);
+
+    const SENTENCE_ABBREVS = new Set([
+      'dr', 'mr', 'mrs', 'ms', 'prof', 'sr', 'jr', 'st', 'vs', 'etc', 'fig',
+      'figs', 'tab', 'vol', 'no', 'nos', 'ed', 'eds', 'ref', 'refs', 'pp', 'pt',
+      'pts', 'wt', 'ht', 'ca', 'approx', 'min', 'max', 'avg', 'sp', 'spp',
+      'var', 'cf', 'al', 'eg', 'ie', 'viz', 'dept', 'hosp', 'univ', 'inc',
+      'ltd', 'jan', 'feb', 'mar', 'apr', 'jun', 'jul', 'aug', 'sep', 'sept',
+      'oct', 'nov', 'dec'
+    ]);
+
+    const RESPONSE_SCHEMA = {
+      type: 'OBJECT',
+      properties: {
+        sections: {
+          type: 'ARRAY',
+          items: {
+            type: 'OBJECT',
+            properties: {
+              heading: {
+                type: 'STRING',
+                enum: HEADINGS
+              },
+              items: {
+                type: 'ARRAY',
+                items: {
+                  type: 'OBJECT',
+                  properties: {
+                    sentenceId: { type: 'STRING' },
+                    important: { type: 'BOOLEAN' },
+                    link: { type: 'STRING', nullable: true }
+                  },
+                  required: ['sentenceId', 'important']
+                }
+              }
+            },
+            required: ['heading', 'items']
+          }
+        }
+      },
+      required: ['sections']
+    };
+
+    /* =====================================================================
+       STATE
+       ===================================================================== */
+    const state = {
+      db: null,
+      apiKey: '',
+      books: [],
+      booksMap: new Map(),
+      currentScreen: 'key',
+      uploading: false,
+      searching: false,
+      confirmDeleteBookId: null,
+      importantOnly: false,
+      collapsedSections: new Set(),
+      activeResult: null, // hydrated view state for current search / cached search
+      modalContext: null, // { bookId, bookName, subject, page, pageCount, highlightText }
+      pdfWorkerConfigured: false
+    };
+
+    /* =====================================================================
+       DOM HELPERS (ZERO innerHTML — textContent ONLY)
+       ===================================================================== */
+    const $ = (id) => document.getElementById(id);
+
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined && text !== null) node.textContent = String(text);
+      return node;
+    }
+
+    function clearEl(node) {
+      while (node.firstChild) node.removeChild(node.firstChild);
+    }
+
+    function showNotice(node, kind, text, actionBtn) {
+      clearEl(node);
+      node.className = 'notice ' + kind;
+      node.appendChild(el('div', '', text));
+      if (actionBtn) {
+        node.appendChild(actionBtn);
+      }
+      node.classList.remove('hidden');
+    }
+
+    function hideNotice(node) {
+      node.classList.add('hidden');
+      clearEl(node);
+    }
+
+    function formatBytes(bytes) {
+      if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / 1048576).toFixed(1) + ' MB';
+    }
+
+    function maskApiKey(key) {
+      if (!key) return '';
+      if (key.length <= 10) return '••••••••';
+      return key.slice(0, 5) + '••••••••••••' + key.slice(-4);
+    }
+
+    function yieldToUI() {
+      return new Promise((resolve) => setTimeout(resolve, 0));
+    }
+
+    /* =====================================================================
+       THEME & NETWORK STATUS
+       ===================================================================== */
+    function initTheme() {
+      const saved = localStorage.getItem(LS_KEY_THEME);
+      const theme = saved === 'dark' ? 'dark' : 'light';
+      applyTheme(theme);
+      $('themeToggle').addEventListener('click', () => {
+        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        applyTheme(next);
+        try { localStorage.setItem(LS_KEY_THEME, next); } catch (_) {}
+      });
+    }
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      $('themeIcon').textContent = theme === 'dark' ? '☀' : '☾';
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', theme === 'dark' ? '#171c24' : '#1b7470');
+    }
+
+    function updateStatusChip() {
+      const chip = $('statusChip');
+      if (!navigator.onLine) {
+        chip.textContent = 'Offline';
+        chip.className = 'status-chip offline';
+        return;
+      }
+      const readyCount = state.books.length;
+      chip.className = 'status-chip';
+      if (readyCount === 0) {
+        chip.textContent = state.apiKey ? 'Ready' : 'Setup';
+      } else {
+        chip.textContent = readyCount + (readyCount === 1 ? ' book' : ' books');
+      }
+    }
+
+    /* =====================================================================
+       NAVIGATION
+       ===================================================================== */
+    function switchScreen(name) {
+      state.currentScreen = name;
+      $('screenKey').classList.toggle('active', name === 'key');
+      $('screenBooks').classList.toggle('active', name === 'books');
+      $('screenSearch').classList.toggle('active', name === 'search');
+
+      $('navKey').classList.toggle('active', name === 'key');
+      $('navBooks').classList.toggle('active', name === 'books');
+      $('navSearch').classList.toggle('active', name === 'search');
+
+      window.scrollTo({ top: 0, behavior: 'instant' });
+
+      if (name === 'search') {
+        refreshHistoryUI();
+      }
+    }
+
+    function updateBooksBadge() {
+      const badge = $('booksCountBadge');
+      const count = state.books.length;
+      if (count > 0) {
+        badge.textContent = count > 99 ? '99+' : String(count);
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+      updateStatusChip();
+    }
+
+    /* =====================================================================
+       INDEXEDDB LAYER
+       Stores:
+         - books: keyPath 'id'
+         - pages: keyPath ['bookId', 'page'], index 'bookId'
+         - index: keyPath ['word', 'bookId'], index 'word', index 'bookId'
+         - cache: keyPath 'key', index 'createdAt'
+       ===================================================================== */
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        if (!('indexedDB' in window)) {
+          reject(new Error('This browser does not support local storage (IndexedDB). Please use Chrome, Safari, or Firefox.'));
+          return;
+        }
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains('books')) {
+            db.createObjectStore('books', { keyPath: 'id' });
+          }
+          if (!db.objectStoreNames.contains('pages')) {
+            const pages = db.createObjectStore('pages', { keyPath: ['bookId', 'page'] });
+            pages.createIndex('bookId', 'bookId', { unique: false });
+          }
+          if (!db.objectStoreNames.contains('index')) {
+            const idx = db.createObjectStore('index', { keyPath: ['word', 'bookId'] });
+            idx.createIndex('word', 'word', { unique: false });
+            idx.createIndex('bookId', 'bookId', { unique: false });
+          }
+          if (!db.objectStoreNames.contains('cache')) {
+            const cache = db.createObjectStore('cache', { keyPath: 'key' });
+            cache.createIndex('createdAt', 'createdAt', { unique: false });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error || new Error('Could not open phone database.'));
+        req.onblocked = () => reject(new Error('Database is busy in another tab. Please close other MBBS Map tabs and reload.'));
+      });
+    }
+
+    function txPromise(tx) {
+      return new Promise((resolve, reject) => {
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error || new Error('Database transaction failed.'));
+        tx.onabort = () => reject(tx.error || new Error('Database transaction aborted.'));
+      });
+    }
+
+    function reqPromise(req) {
+      return new Promise((resolve, reject) => {
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error || new Error('Database request failed.'));
+      });
+    }
+
+    async function dbGetAllBooks() {
+      const tx = state.db.transaction('books', 'readonly');
+      return reqPromise(tx.objectStore('books').getAll());
+    }
+
+    async function dbPutBook(book) {
+      const tx = state.db.transaction('books', 'readwrite');
+      tx.objectStore('books').put(book);
+      return txPromise(tx);
+    }
+
+    async function dbPutPage(bookId, page, text) {
+      const tx = state.db.transaction('pages', 'readwrite');
+      tx.objectStore('pages').put({ bookId, page, text });
+      return txPromise(tx);
+    }
+
+    async function dbPutPagesBatch(records) {
+      if (!records.length) return;
+      const tx = state.db.transaction('pages', 'readwrite');
+      const store = tx.objectStore('pages');
+      for (const r of records) store.put(r);
+      return txPromise(tx);
+    }
+
+    async function dbGetPage(bookId, page) {
+      const tx = state.db.transaction('pages', 'readonly');
+      return reqPromise(tx.objectStore('pages').get([bookId, page]));
+    }
+
+    async function dbPutIndexBatch(entries) {
+      if (!entries.length) return;
+      const tx = state.db.transaction('index', 'readwrite');
+      const store = tx.objectStore('index');
+      for (const entry of entries) store.put(entry);
+      return txPromise(tx);
+    }
+
+    async function dbLookupWord(word) {
+      const tx = state.db.transaction('index', 'readonly');
+      return reqPromise(tx.objectStore('index').index('word').getAll(word));
+    }
+
+    async function dbDeleteByBookIdIndex(storeName, bookId) {
+      return new Promise((resolve, reject) => {
+        const tx = state.db.transaction(storeName, 'readwrite');
+        const store = tx.objectStore(storeName);
+        const idx = store.index('bookId');
+        const req = idx.openKeyCursor(IDBKeyRange.only(bookId));
+        req.onsuccess = (e) => {
+          const cursor = e.target.result;
+          if (cursor) {
+            store.delete(cursor.primaryKey);
+            cursor.continue();
+          }
+        };
+        req.onerror = () => reject(req.error);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+      });
+    }
+
+    async function dbDeleteBookCompletely(bookId) {
+      // Remove pages, inverted index entries, and the book record.
+      await dbDeleteByBookIdIndex('pages', bookId);
+      await dbDeleteByBookIdIndex('index', bookId);
+      const tx = state.db.transaction('books', 'readwrite');
+      tx.objectStore('books').delete(bookId);
+      await txPromise(tx);
+    }
+
+    async function dbGetCache(key) {
+      const tx = state.db.transaction('cache', 'readonly');
+      return reqPromise(tx.objectStore('cache').get(key));
+    }
+
+    async function dbPutCache(record) {
+      const tx = state.db.transaction('cache', 'readwrite');
+      tx.objectStore('cache').put(record);
+      return txPromise(tx);
+    }
+
+    async function dbGetAllCache() {
+      const tx = state.db.transaction('cache', 'readonly');
+      return reqPromise(tx.objectStore('cache').getAll());
+    }
+
+    async function dbDeleteCache(key) {
+      const tx = state.db.transaction('cache', 'readwrite');
+      tx.objectStore('cache').delete(key);
+      return txPromise(tx);
+    }
+
+    async function dbClearCache() {
+      const tx = state.db.transaction('cache', 'readwrite');
+      tx.objectStore('cache').clear();
+      return txPromise(tx);
+    }
+
+    async function loadBooksIntoState() {
+      const all = await dbGetAllBooks();
+      // Clean up any unfinished/failed uploads left over if a tab was closed mid-upload.
+      const broken = all.filter((b) => b.status !== 'ready');
+      for (const b of broken) {
+        try { await dbDeleteBookCompletely(b.id); } catch (_) {}
+      }
+      state.books = all
+        .filter((b) => b.status === 'ready')
+        .sort((a, b) => (b.uploadedAt || 0) - (a.uploadedAt || 0));
+      state.booksMap = new Map(state.books.map((b) => [b.id, b]));
+      renderBooksList();
+      updateBooksBadge();
+    }
+
+    function getBooksSignature() {
+      return state.books
+        .map((b) => b.id + ':' + b.pageCount)
+        .sort()
+        .join('|');
+    }
+
+    /* =====================================================================
+       TEXT TOKENIZATION & MEDICAL SENTENCE SPLITTER
+       ===================================================================== */
+    function tokenizeRaw(text) {
+      if (!text) return [];
+      const matches = text.toLowerCase().match(/[a-z0-9]+/g);
+      return matches || [];
+    }
+
+    function tokenizeForIndex(text) {
+      const tokens = tokenizeRaw(text);
+      const out = new Set();
+      for (const tok of tokens) {
+        if (tok.length < 2) continue;
+        if (tok.length > 40) continue;
+        if (INDEX_STOP_WORDS.has(tok)) continue;
+        if (/^\d+$/.test(tok) && tok.length > 4) continue;
+        out.add(tok);
+      }
+      return out;
+    }
+
+    function escapeRegExp(str) {
+      return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function buildPhraseRegex(phrase) {
+      const words = tokenizeRaw(phrase);
+      if (!words.length) return null;
+      const pattern = '\\b' + words.map(escapeRegExp).join('[^a-zA-Z0-9]+') + '\\b';
+      return new RegExp(pattern, 'i');
+    }
+
+    // Deterministic sentence splitter used BOTH when sending to Gemini AND when
+    // re-reading sentences from IndexedDB for display.
+    function splitSentences(text) {
+      if (!text) return [];
+      const normalized = text
+        .replace(/\r\n/g, '\n')
+        .replace(/\u00a0/g, ' ')
+        .replace(/[ \t]+/g, ' ')
+        .replace(/\n{2,}/g, '\n')
+        .trim();
+      if (!normalized) return [];
+
+      const rawParagraphs = normalized.split('\n');
+      const sentences = [];
+
+      for (const para of rawParagraphs) {
+        const line = para.trim();
+        if (!line) continue;
+
+        let start = 0;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch !== '.' && ch !== '?' && ch !== '!') continue;
+
+          // Look ahead: must be end of string or whitespace + likely sentence start.
+          const nextIdx = i + 1;
+          if (nextIdx < line.length) {
+            const afterChar = line[nextIdx];
+            if (afterChar !== ' ' && afterChar !== '"' && afterChar !== "'" && afterChar !== ')' && afterChar !== ']') {
+              continue;
+            }
+          }
+
+          if (ch === '.') {
+            // Skip decimals like 0.5 mg or 7.4
+            const prevChar = i > 0 ? line[i - 1] : '';
+            const afterSkipQuote = line.slice(nextIdx).replace(/^["')\]]+/, '');
+            if (/\d/.test(prevChar) && /^\d/.test(afterSkipQuote)) continue;
+
+            // Find preceding word before period
+            const before = line.slice(start, i);
+            const wordMatch = before.match(/([A-Za-z]+|\d+)$/);
+            if (wordMatch) {
+              const prevWord = wordMatch[1].toLowerCase();
+              // Single capital letter initial (e.g., M. tuberculosis, E. coli)
+              if (prevWord.length === 1 && /[A-Z]/.test(wordMatch[1])) continue;
+              // Common abbreviations (Dr., Fig., vs., et al., etc.)
+              if (SENTENCE_ABBREVS.has(prevWord)) continue;
+              // List numbering like "1. Fever" at start of line
+              if (/^\d+$/.test(prevWord) && before.trim() === wordMatch[1]) continue;
+              // i.e. / e.g.
+              if (before.endsWith('i.e') || before.endsWith('e.g')) continue;
+            }
+          }
+
+          // Advance past trailing closing quote/paren
+          let end = nextIdx;
+          while (end < line.length && (line[end] === '"' || line[end] === "'" || line[end] === ')' || line[end] === ']')) {
+            end++;
+          }
+
+          // Check next non-space char looks like a new sentence
+          let look = end;
+          while (look < line.length && line[look] === ' ') look++;
+          if (look < line.length) {
+            const nextStart = line[look];
+            const isLikelyStart = /[A-Z0-9"'(•\-]/.test(nextStart);
+            if (!isLikelyStart && ch === '.') continue;
+          }
+
+          const seg = line.slice(start, end).trim();
+          if (seg) sentences.push(seg);
+          start = look;
+          i = look - 1;
+        }
+
+        const tail = line.slice(start).trim();
+        if (tail) sentences.push(tail);
+      }
+
+      return sentences;
+    }
+
+    /* =====================================================================
+       PDF TEXT EXTRACTION (TEXT ONLY — IGNORE IMAGES, DIAGRAMS, TABLES)
+       ===================================================================== */
+    function ensurePdfWorker() {
+      if (typeof pdfjsLib === 'undefined') {
+        throw new Error('Could not load pdf.js from jsDelivr. Please check your internet connection and reload this page.');
+      }
+      if (state.pdfWorkerConfigured) return;
+
+      // Use same-origin Blob wrapper for the pinned jsDelivr worker to avoid cross-origin Worker blocks
+      // on stricter mobile browsers/WebViews; fall back directly to workerSrc if Blob creation fails.
+      try {
+        const blobCode = 'importScripts(' + JSON.stringify(PDFJS_WORKER_URL) + ');';
+        const blob = new Blob([blobCode], { type: 'application/javascript' });
+        pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(blob);
+      } catch (_) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_URL;
+      }
+      state.pdfWorkerConfigured = true;
+    }
+
+    function isLikelyTableRow(rowItems) {
+      if (rowItems.length < 3) return false;
+      let largeGaps = 0;
+      let shortCells = 0;
+      let numericCells = 0;
+      for (let i = 0; i < rowItems.length; i++) {
+        const txt = rowItems[i].str.trim();
+        if (txt.length <= 14) shortCells++;
+        if (/^[\d.,%+\-/<>=±()]+$/.test(txt)) numericCells++;
+        if (i > 0) {
+          const prevEnd = rowItems[i - 1].x + rowItems[i - 1].w;
+          const gap = rowItems[i].x - prevEnd;
+          if (gap > 24) largeGaps++;
+        }
+      }
+      return (largeGaps >= 2 && shortCells >= rowItems.length - 1) || (numericCells >= 3 && rowItems.length >= 3);
+    }
+
+    function assembleColumnLines(items) {
+      if (!items.length) return [];
+      // Group into horizontal lines by Y coordinate (PDF Y increases upward)
+      items.sort((a, b) => (b.y - a.y) || (a.x - b.x));
+      const rows = [];
+      for (const item of items) {
+        const last = rows[rows.length - 1];
+        if (!last || Math.abs(last.y - item.y) > 3.5) {
+          rows.push({ y: item.y, items: [item] });
+        } else {
+          last.items.push(item);
+        }
+      }
+
+      const lines = [];
+      for (const row of rows) {
+        row.items.sort((a, b) => a.x - b.x);
+        if (isLikelyTableRow(row.items)) continue; // Ignore table-like multi-cell rows
+
+        let line = '';
+        for (let i = 0; i < row.items.length; i++) {
+          const cur = row.items[i];
+          const s = cur.str;
+          if (!s) continue;
+          if (!line) {
+            line = s;
+          } else {
+            const prev = row.items[i - 1];
+            const gap = cur.x - (prev.x + prev.w);
+            const needsSpace = gap > 1.5 && !/\s$/.test(line) && !/^\s/.test(s);
+            line += (needsSpace ? ' ' : '') + s;
+          }
+        }
+        line = line.replace(/[ \t]+/g, ' ').trim();
+        if (!line) continue;
+        // Skip isolated page numbers and separator rules
+        if (/^\d{1,4}$/.test(line)) continue;
+        if (/^[\s_\-=|•·.…*+]{3,}$/.test(line)) continue;
+        lines.push(line);
+      }
+      return lines;
+    }
+
+    function extractCleanTextFromItems(rawItems, pageWidth) {
+      const items = [];
+      for (const it of rawItems) {
+        if (!it || typeof it.str !== 'string') continue;
+        const trimmed = it.str.replace(/\u0000/g, '').trim();
+        if (!trimmed) continue;
+        const x = it.transform ? Number(it.transform[4]) || 0 : 0;
+        const y = it.transform ? Number(it.transform[5]) || 0 : 0;
+        const w = Number(it.width) || (trimmed.length * 4);
+        items.push({ str: it.str, x, y, w });
+      }
+      if (!items.length) return '';
+
+      // Light two-column textbook detection so columns read in proper order instead of interleaving.
+      let orderedLines;
+      if (pageWidth > 200 && items.length >= 12) {
+        const mid = pageWidth / 2;
+        const leftItems = [];
+        const rightItems = [];
+        let crossing = 0;
+        for (const it of items) {
+          const endX = it.x + it.w;
+          if (it.x < mid - 10 && endX > mid + 10) {
+            crossing++;
+          } else if (it.x + it.w / 2 < mid) {
+            leftItems.push(it);
+          } else {
+            rightItems.push(it);
+          }
+        }
+        const total = items.length;
+        const looksTwoColumn =
+          crossing / total < 0.08 &&
+          leftItems.length >= Math.max(5, total * 0.25) &&
+          rightItems.length >= Math.max(5, total * 0.25);
+
+        if (looksTwoColumn) {
+          orderedLines = assembleColumnLines(leftItems).concat(assembleColumnLines(rightItems));
+        } else {
+          orderedLines = assembleColumnLines(items);
+        }
+      } else {
+        orderedLines = assembleColumnLines(items);
+      }
+
+      // Join wrapped lines into smooth paragraphs while preserving true paragraph/heading breaks.
+      let result = '';
+      for (let i = 0; i < orderedLines.length; i++) {
+        const line = orderedLines[i];
+        if (!result) {
+          result = line;
+          continue;
+        }
+        // De-hyphenate wrapped words like "inflam-" + "mation"
+        if (/[a-z]-$/.test(result) && /^[a-z]/.test(line)) {
+          result = result.slice(0, -1) + line;
+        } else if (/[.!?:]$/.test(result) && line.length < 48 && /^[A-Z]/.test(line)) {
+          result += '\n' + line;
+        } else if (/^([•●▪▸\-*]|\d+[.)])\s+/.test(line)) {
+          result += '\n' + line;
+        } else if (/[.!?:]$/.test(result) && result.length > 90) {
+          result += ' ' + line;
+        } else {
+          result += ' ' + line;
+        }
+      }
+
+      return result
+        .replace(/[ \t]+/g, ' ')
+        .replace(/ *\n */g, '\n')
+        .replace(/\n{2,}/g, '\n')
+        .trim();
+    }
+
+    async function processPdfUpload(file, subject) {
+      ensurePdfWorker();
+
+      if (!file.name.toLowerCase().endsWith('.pdf') && file.type !== 'application/pdf') {
+        throw new Error('"' + file.name + '" is not a PDF file.');
+      }
+
+      const bookId = 'b_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+      let pdfDoc = null;
+      let bookStartedInDB = false;
+
+      const progressBox = $('uploadProgressBox');
+      const phaseText = $('uploadPhaseText');
+      const percentText = $('uploadPercentText');
+      const progressFill = $('uploadProgressFill');
+      const detailText = $('uploadDetailText');
+
+      progressBox.classList.remove('hidden');
+      const setProgress = (phase, pct, detail) => {
+        phaseText.textContent = phase;
+        const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+        percentText.textContent = clamped + '%';
+        progressFill.style.width = clamped + '%';
+        detailText.textContent = detail || '';
+      };
+
+      try {
+        setProgress('Opening PDF…', 3, file.name);
+        const arrayBuffer = await file.arrayBuffer();
+
+        const loadingTask = pdfjsLib.getDocument({
+          data: arrayBuffer,
+          isEvalSupported: false,
+          disableFontFace: true,
+          verbosity: 0
+        });
+        pdfDoc = await loadingTask.promise;
+
+        const totalPages = pdfDoc.numPages;
+        if (!totalPages || totalPages < 1) {
+          throw new Error('"' + file.name + '" has no readable pages.');
+        }
+
+        // Create book placeholder record marked "processing" so any interrupted upload gets cleaned up.
+        await dbPutBook({
+          id: bookId,
+          name: file.name,
+          subject,
+          size: file.size,
+          pageCount: totalPages,
+          ocrPageCount: 0,
+          uploadedAt: Date.now(),
+          status: 'processing'
+        });
+        bookStartedInDB = true;
+
+        // Read PDF ONCE: save each page text in IndexedDB AND build in-memory inverted index.
+        const invertedMap = new Map(); // word -> number[] (unique sorted pages)
+        let ocrPages = 0;
+        let pageBatch = [];
+
+        for (let p = 1; p <= totalPages; p++) {
+          const page = await pdfDoc.getPage(p);
+          const viewport = page.getViewport({ scale: 1 });
+          const textContent = await page.getTextContent({ includeMarkedContent: false });
+          const pageText = extractCleanTextFromItems(textContent.items || [], viewport.width || 0);
+          page.cleanup();
+
+          if (pageText.length > OCR_MIN_CHARS_PER_PAGE) {
+            ocrPages++;
+          }
+
+          pageBatch.push({ bookId, page: p, text: pageText });
+
+          // Build inverted index entries while saving (reading PDF only once)
+          const words = tokenizeForIndex(pageText);
+          for (const w of words) {
+            let list = invertedMap.get(w);
+            if (!list) {
+              list = [];
+              invertedMap.set(w, list);
+            }
+            list.push(p);
+          }
+
+          if (pageBatch.length >= 15 || p === totalPages) {
+            await dbPutPagesBatch(pageBatch);
+            pageBatch = [];
+          }
+
+          const pct = 5 + (p / totalPages) * 65;
+          setProgress('Reading & saving text…', pct, file.name + ' · Page ' + p + ' of ' + totalPages);
+          if (p % 5 === 0) await yieldToUI();
+        }
+
+        // Enforce strict 60% OCR rule (>100 characters of text per page)
+        const ratio = ocrPages / totalPages;
+        if (ratio < OCR_MIN_PAGE_RATIO) {
+          const pctLabel = Math.round(ratio * 100);
+          throw new Error(
+            'Rejected "' + file.name + '": only ' + ocrPages + ' of ' + totalPages +
+            ' pages (' + pctLabel + '%) have more than 100 characters of text. ' +
+            'MBBS Map only accepts OCR/searchable PDFs (minimum 60%).'
+          );
+        }
+
+        // Persist inverted index: (word, book) -> page numbers
+        const allEntries = [];
+        for (const [word, pages] of invertedMap.entries()) {
+          allEntries.push({ word, bookId, pages });
+        }
+
+        const CHUNK = 400;
+        if (allEntries.length === 0) {
+          setProgress('Saving index…', 95, file.name);
+        } else {
+          for (let i = 0; i < allEntries.length; i += CHUNK) {
+            const slice = allEntries.slice(i, i + CHUNK);
+            await dbPutIndexBatch(slice);
+            const pct = 70 + (Math.min(i + CHUNK, allEntries.length) / allEntries.length) * 28;
+            setProgress('Building word index…', pct, file.name + ' · ' + Math.min(i + CHUNK, allEntries.length) + ' / ' + allEntries.length + ' words');
+            await yieldToUI();
+          }
+        }
+
+        await dbPutBook({
+          id: bookId,
+          name: file.name,
+          subject,
+          size: file.size,
+          pageCount: totalPages,
+          ocrPageCount: ocrPages,
+          wordCount: allEntries.length,
+          uploadedAt: Date.now(),
+          status: 'ready'
+        });
+
+        setProgress('Done', 100, file.name + ' indexed (' + totalPages + ' pages)');
+        return {
+          name: file.name,
+          totalPages,
+          ocrPages,
+          wordCount: allEntries.length
+        };
+      } catch (err) {
+        // Clean up failed upload completely (book + pages + index)
+        if (bookStartedInDB) {
+          try { await dbDeleteBookCompletely(bookId); } catch (_) {}
+        }
+        if (err && err.name === 'PasswordException') {
+          throw new Error('"' + file.name + '" is password-protected. Please upload an unlocked OCR PDF.');
+        }
+        if (err && err.name === 'QuotaExceededError') {
+          throw new Error('Your phone storage is full. Delete an older book and try again.');
+        }
+        if (err && err.name === 'InvalidPDFException') {
+          throw new Error('"' + file.name + '" appears corrupted or invalid.');
+        }
+        throw err;
+      } finally {
+        if (pdfDoc) {
+          try { await pdfDoc.destroy(); } catch (_) {}
+        }
+      }
+    }
+
+    /* =====================================================================
+       INVERTED INDEX SEARCH & ROUND-ROBIN SENTENCE BATCHER
+       (Never scans all pages!)
+       ===================================================================== */
+    function parseSearchTerms(topic, synonymsRaw) {
+      const terms = [];
+      const seen = new Set();
+      const pushTerm = (raw) => {
+        const cleaned = String(raw || '').trim().replace(/\s+/g, ' ');
+        if (!cleaned) return;
+        const lower = cleaned.toLowerCase();
+        if (seen.has(lower)) return;
+        seen.add(lower);
+        terms.push(cleaned);
+      };
+      pushTerm(topic);
+      if (synonymsRaw) {
+        for (const part of synonymsRaw.split(',')) {
+          pushTerm(part);
+        }
+      }
+      return terms;
+    }
+
+    async function findPagesForTerm(term) {
+      const rawWords = tokenizeRaw(term);
+      if (!rawWords.length) return [];
+
+      // Candidate indexed words (exclude stopwords skipped during indexing)
+      const indexedWords = [...new Set(rawWords.filter((w) => w.length >= 2 && !INDEX_STOP_WORDS.has(w)))];
+      if (!indexedWords.length) {
+        return [];
+      }
+
+      // Intersect (bookId, page) across ALL indexed words in the term using ONLY the inverted index
+      let candidateSet = null;
+      for (const word of indexedWords) {
+        const records = await dbLookupWord(word);
+        const currentSet = new Set();
+        for (const rec of records) {
+          if (!state.booksMap.has(rec.bookId)) continue;
+          for (const pg of rec.pages) {
+            currentSet.add(rec.bookId + '::' + pg);
+          }
+        }
+        if (currentSet.size === 0) {
+          return []; // Short-circuit immediately
+        }
+        if (candidateSet === null) {
+          candidateSet = currentSet;
+        } else {
+          const intersected = new Set();
+          for (const k of candidateSet) {
+            if (currentSet.has(k)) intersected.add(k);
+          }
+          candidateSet = intersected;
+          if (candidateSet.size === 0) return [];
+        }
+      }
+
+      const candidates = [...candidateSet];
+      // For multi-word phrases, verify the exact phrase only on those intersected candidate pages.
+      if (rawWords.length >= 2) {
+        const phraseRe = buildPhraseRegex(term);
+        const verified = [];
+        for (const key of candidates) {
+          const sep = key.lastIndexOf('::');
+          const bookId = key.slice(0, sep);
+          const page = Number(key.slice(sep + 2));
+          const rec = await dbGetPage(bookId, page);
+          if (rec && rec.text && phraseRe && phraseRe.test(rec.text)) {
+            verified.push({ bookId, page, text: rec.text });
+          }
+        }
+        return verified;
+      }
+
+      // Single-word match: return page keys directly (we'll read only matching pages from IndexedDB)
+      const results = [];
+      for (const key of candidates) {
+        const sep = key.lastIndexOf('::');
+        const bookId = key.slice(0, sep);
+        const page = Number(key.slice(sep + 2));
+        results.push({ bookId, page, text: null });
+      }
+      return results;
+    }
+
+    function sentenceMatchesAnyTerm(sentence, regexList) {
+      for (const re of regexList) {
+        if (re.test(sentence)) return true;
+      }
+      return false;
+    }
+
+    // Collects matching sentence refs from matching pages and interleaves ROUND-ROBIN across subjects
+    // (and across books within each subject) so one big book never crowds out smaller subjects.
+    async function gatherOrderedSentenceCandidates(terms) {
+      const pageMap = new Map(); // "bookId::page" -> { bookId, page, text }
+      for (const term of terms) {
+        const hits = await findPagesForTerm(term);
+        for (const h of hits) {
+          const key = h.bookId + '::' + h.page;
+          if (!pageMap.has(key) || (h.text && !pageMap.get(key).text)) {
+            pageMap.set(key, h);
+          }
+        }
+      }
+
+      if (pageMap.size === 0) {
+        return { refs: [], matchedPageCount: 0, matchedSubjects: [] };
+      }
+
+      const termRegexes = terms
+        .map((t) => buildPhraseRegex(t))
+        .filter(Boolean);
+
+      // Group matching sentence references: subject -> bookId -> array of sentence clusters (arrays of refs)
+      const subjectBuckets = new Map();
+      const seenRefKeys = new Set();
+
+      const sortedPages = [...pageMap.values()].sort((a, b) => {
+        if (a.bookId !== b.bookId) return a.bookId.localeCompare(b.bookId);
+        return a.page - b.page;
+      });
+
+      for (const hit of sortedPages) {
+        const book = state.booksMap.get(hit.bookId);
+        if (!book) continue;
+        const pageText = hit.text !== null ? hit.text : ((await dbGetPage(hit.bookId, hit.page)) || {}).text || '';
+        if (!pageText) continue;
+
+        const sentences = splitSentences(pageText);
+        if (!sentences.length) continue;
+
+        // Identify matched sentences and include 1 adjacent context sentence on each side
+        // so conditions, exceptions, and doses remain attached to their point.
+        const keepFlags = new Array(sentences.length).fill(false);
+        let anyMatch = false;
+        for (let i = 0; i < sentences.length; i++) {
+          if (sentenceMatchesAnyTerm(sentences[i], termRegexes)) {
+            anyMatch = true;
+            keepFlags[i] = true;
+            if (i > 0) keepFlags[i - 1] = true;
+            if (i + 1 < sentences.length) keepFlags[i + 1] = true;
+          }
+        }
+        if (!anyMatch) continue;
+
+        // Group consecutive kept sentences into small coherent units (max 3 sentences per unit)
+        const units = [];
+        let curUnit = [];
+        for (let i = 0; i < sentences.length; i++) {
+          if (!keepFlags[i]) {
+            if (curUnit.length) {
+              units.push(curUnit);
+              curUnit = [];
+            }
+            continue;
+          }
+          const refKey = hit.bookId + '::' + hit.page + '::' + i;
+          if (seenRefKeys.has(refKey)) continue;
+          seenRefKeys.add(refKey);
+
+          curUnit.push({
+            bookId: hit.bookId,
+            bookName: book.name,
+            subject: book.subject,
+            page: hit.page,
+            sentIndex: i,
+            text: sentences[i]
+          });
+          if (curUnit.length >= 3) {
+            units.push(curUnit);
+            curUnit = [];
+          }
+        }
+        if (curUnit.length) units.push(curUnit);
+
+        if (!units.length) continue;
+        if (!subjectBuckets.has(book.subject)) {
+          subjectBuckets.set(book.subject, new Map());
+        }
+        const bookMap = subjectBuckets.get(book.subject);
+        if (!bookMap.has(hit.bookId)) bookMap.set(hit.bookId, []);
+        for (const u of units) bookMap.get(hit.bookId).push(u);
+      }
+
+      if (subjectBuckets.size === 0) {
+        return { refs: [], matchedPageCount: pageMap.size, matchedSubjects: [] };
+      }
+
+      // Build round-robin queue inside each subject across books, then round-robin across subjects.
+      const subjectQueues = [];
+      const matchedSubjects = [];
+      for (const [subject, bookMap] of subjectBuckets.entries()) {
+        matchedSubjects.push(subject);
+        const bookArrays = [...bookMap.values()];
+        const queue = [];
+        let idx = 0;
+        let active = true;
+        while (active) {
+          active = false;
+          for (const arr of bookArrays) {
+            if (idx < arr.length) {
+              queue.push(arr[idx]);
+              active = true;
+            }
+          }
+          idx++;
+        }
+        subjectQueues.push({ subject, queue, pos: 0 });
+      }
+
+      // Round-robin across subjects!
+      const orderedRefs = [];
+      let more = true;
+      while (more) {
+        more = false;
+        for (const sq of subjectQueues) {
+          if (sq.pos < sq.queue.length) {
+            const unit = sq.queue[sq.pos++];
+            for (const r of unit) orderedRefs.push(r);
+            more = true;
+          }
+        }
+      }
+
+      return {
+        refs: orderedRefs,
+        matchedPageCount: pageMap.size,
+        matchedSubjects
+      };
+    }
+
+    // Build prompt strictly capped at 40,000 characters total per request.
+    function buildGeminiPromptBatch(topic, synonyms, remainingRefs, startSeqId) {
+      const header =
+        'You are organizing MBBS medical textbook sentences for the topic: "' + topic + '"' +
+        (synonyms ? ' (synonyms: ' + synonyms + ')' : '') + '.\n' +
+        'STRICT RULES:\n' +
+        '1. Return ONLY JSON matching the provided schema.\n' +
+        '2. NEVER rewrite, summarize, or invent any sentence. Return ONLY exact sentenceId values from the input.\n' +
+        '3. Group relevant sentences under ONLY these headings: ' + HEADINGS.join(', ') + '.\n' +
+        '4. Drop irrelevant lines and duplicate/repeated lines.\n' +
+        '5. Keep conditions (if/unless/when/except), exceptions, contraindications, and doses WITH their point.\n' +
+        '6. Mark high-yield exam points (classic features, diagnostic criteria, drug of choice, doses, key exceptions, serious complications) as important: true.\n' +
+        '7. Optional "link" field before a sentence: short (max 8 words), plain connecting words only (examples: "However", "In addition", "For example", "Therefore"). NO medical terms, NO numbers, NO "not" or "no". Omit or set null if unnecessary.\n' +
+        '8. If nothing is relevant to the topic, return {"sections":[]}.\n\n' +
+        'SENTENCES:\n';
+
+      const maxSentencesChars = MAX_PAYLOAD_CHARS - header.length;
+      const batchRefs = [];
+      const idMap = new Map();
+      const lines = [];
+      let usedChars = header.length;
+      let nextSeq = startSeqId;
+      let consumedCount = 0;
+
+      for (let i = 0; i < remainingRefs.length; i++) {
+        const ref = remainingRefs[i];
+        const sid = 'S' + nextSeq;
+        // Format line cleanly without altering the source sentence
+        const cleanSent = ref.text.replace(/\s+/g, ' ').trim();
+        if (cleanSent.length < 10 && !/\d/.test(cleanSent)) {
+          consumedCount++;
+          continue;
+        }
+        const line = '[' + sid + '] (' + ref.subject + ') ' + cleanSent;
+        const addLen = line.length + 1;
+        if (batchRefs.length > 0 && (lines.join('\n').length + addLen > maxSentencesChars)) {
+          break;
+        }
+        if (batchRefs.length === 0 && header.length + line.length > MAX_PAYLOAD_CHARS) {
+          // Single pathologically huge sentence: skip cleanly so we never exceed 40,000 chars.
+          consumedCount++;
+          continue;
+        }
+        lines.push(line);
+        usedChars += addLen;
+        const refWithId = {
+          id: sid,
+          bookId: ref.bookId,
+          page: ref.page,
+          sentIndex: ref.sentIndex
+        };
+        batchRefs.push(refWithId);
+        idMap.set(sid, refWithId);
+        nextSeq++;
+        consumedCount++;
+      }
+
+      const prompt = header + lines.join('\n');
+      return {
+        prompt,
+        charCount: prompt.length,
+        batchRefs,
+        idMap,
+        leftoverRefs: remainingRefs.slice(consumedCount),
+        nextSeq
+      };
+    }
+
+    /* =====================================================================
+       GEMINI API CALLS (x-goog-api-key header ONLY, fallback model)
+       ===================================================================== */
+    function extractJsonTextFromResponse(data) {
+      const candidates = data && Array.isArray(data.candidates) ? data.candidates : [];
+      if (!candidates.length) return '';
+      const parts = candidates[0] && candidates[0].content && Array.isArray(candidates[0].content.parts)
+        ? candidates[0].content.parts
+        : [];
+      // Skip thinking parts returned by Gemini 3.x thinking models.
+      const textParts = parts
+        .filter((p) => p && !p.thought && typeof p.text === 'string')
+        .map((p) => p.text);
+      return textParts.join('').trim();
+    }
+
+    function friendlyHttpError(status, bodyText) {
+      const lower = (bodyText || '').toLowerCase();
+      if (status === 401 || status === 403 || (status === 400 && (lower.includes('api key') || lower.includes('api_key_invalid')))) {
+        const err = new Error('Your Gemini API key appears invalid or restricted. Please check it on the API Key screen.');
+        err.code = 'BAD_KEY';
+        return err;
+      }
+      if (status === 429) {
+        const err = new Error('Gemini rate limit reached. Please wait a minute and try again.');
+        err.code = 'RATE_LIMIT';
+        return err;
+      }
+      if (status === 404) {
+        const err = new Error('Model unavailable (404).');
+        err.code = 'MODEL_NOT_FOUND';
+        return err;
+      }
+      if (status === 500 || status === 502 || status === 503 || status === 504) {
+        const err = new Error('Gemini is temporarily busy (HTTP ' + status + '). Please try again shortly.');
+        err.code = 'SERVER_BUSY';
+        return err;
+      }
+      const err = new Error('Gemini request failed (HTTP ' + status + ').');
+      err.code = 'HTTP_' + status;
+      return err;
+    }
+
+    async function fetchWithTimeout(url, options, timeoutMs) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: controller.signal });
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          const timeoutErr = new Error('Gemini took too long to respond. Please try again.');
+          timeoutErr.code = 'TIMEOUT';
+          throw timeoutErr;
+        }
+        if (!navigator.onLine || err instanceof TypeError) {
+          const netErr = new Error('No internet connection. Please reconnect and try again. Your saved past searches still work offline.');
+          netErr.code = 'OFFLINE';
+          throw netErr;
+        }
+        throw err;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function testGeminiApiKey(apiKey) {
+      if (!navigator.onLine) {
+        const err = new Error('No internet connection. Please connect to test your API key.');
+        err.code = 'OFFLINE';
+        throw err;
+      }
+      const url = GEMINI_BASE + '/' + encodeURIComponent(PRIMARY_MODEL);
+      const res = await fetchWithTimeout(url, {
+        method: 'GET',
+        headers: { 'x-goog-api-key': apiKey }
+      }, 20000);
+
+      if (res.ok) {
+        return { model: PRIMARY_MODEL };
+      }
+
+      const errText = await res.text().catch(() => '');
+      // If primary model returned 404, verify the key against the fallback model.
+      if (res.status === 404) {
+        const fbRes = await fetchWithTimeout(GEMINI_BASE + '/' + encodeURIComponent(FALLBACK_MODEL), {
+          method: 'GET',
+          headers: { 'x-goog-api-key': apiKey }
+        }, 20000);
+        if (fbRes.ok) {
+          return { model: FALLBACK_MODEL };
+        }
+        const fbText = await fbRes.text().catch(() => '');
+        throw friendlyHttpError(fbRes.status, fbText);
+      }
+
+      throw friendlyHttpError(res.status, errText);
+    }
+
+    async function callGeminiSingleModel(model, apiKey, prompt) {
+      const url = GEMINI_BASE + '/' + encodeURIComponent(model) + ':generateContent';
+      const payload = {
+        contents: [
+          {
+            role: 'user',
+            parts: [{ text: prompt }]
+          }
+        ],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: RESPONSE_SCHEMA,
+          thinkingConfig: {
+            thinkingLevel: 'LOW'
+          }
+        }
+      };
+
+      const res = await fetchWithTimeout(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey
+        },
+        body: JSON.stringify(payload)
+      }, REQUEST_TIMEOUT_MS);
+
+      if (!res.ok) {
+        const bodyText = await res.text().catch(() => '');
+        throw friendlyHttpError(res.status, bodyText);
+      }
+
+      const data = await res.json();
+      const rawJson = extractJsonTextFromResponse(data);
+      if (!rawJson) {
+        const err = new Error('Gemini returned an empty response.');
+        err.code = 'BAD_JSON';
+        throw err;
+      }
+
+      let parsed;
+      try {
+        parsed = JSON.parse(rawJson);
+      } catch (_) {
+        const err = new Error('Gemini returned invalid JSON.');
+        err.code = 'BAD_JSON';
+        throw err;
+      }
+
+      if (!parsed || !Array.isArray(parsed.sections)) {
+        const err = new Error('Gemini response did not match the expected structure.');
+        err.code = 'BAD_JSON';
+        throw err;
+      }
+
+      return parsed;
+    }
+
+    async function callGeminiWithFallback(apiKey, prompt) {
+      if (!navigator.onLine) {
+        const err = new Error('No internet connection. Saved past searches still work offline.');
+        err.code = 'OFFLINE';
+        throw err;
+      }
+
+      try {
+        const parsed = await callGeminiSingleModel(PRIMARY_MODEL, apiKey, prompt);
+        return { parsed, modelUsed: PRIMARY_MODEL, usedFallback: false };
+      } catch (primaryErr) {
+        // Do not retry fallback on bad key or offline.
+        if (primaryErr.code === 'BAD_KEY' || primaryErr.code === 'OFFLINE') {
+          throw primaryErr;
+        }
+        const parsed = await callGeminiSingleModel(FALLBACK_MODEL, apiKey, prompt);
+        return { parsed, modelUsed: FALLBACK_MODEL, usedFallback: true };
+      }
+    }
+
+    /* =====================================================================
+       STRICT CODE VALIDATION RULES
+       ===================================================================== */
+    function sanitizeLinkPhrase(raw) {
+      if (typeof raw !== 'string') return '';
+      const trimmed = raw.trim().replace(/\s+/g, ' ');
+      if (!trimmed) return '';
+
+      const parts = trimmed.split(' ');
+      if (parts.length === 0 || parts.length > 8) return '';
+
+      const cleanedWords = [];
+      for (let i = 0; i < parts.length; i++) {
+        // Strip at most a single trailing comma/colon/period for checking
+        const token = parts[i];
+        const stripped = token.replace(/[,:.]$/, '');
+        // Reject numbers, hyphens, symbols, empty strings
+        if (!/^[A-Za-z]+$/.test(stripped)) return '';
+        const lower = stripped.toLowerCase();
+        // Explicit belt-and-suspenders rejection of negation words
+        if (lower === 'not' || lower === 'no') return '';
+        if (!ALLOWED_LINK_WORDS.has(lower)) return '';
+        cleanedWords.push(i === parts.length - 1 && /[,:]$/.test(token) ? stripped + token.slice(-1) : stripped);
+      }
+
+      return cleanedWords.join(' ');
+    }
+
+    // Filters Gemini output strictly against allowed headings, valid known IDs,
+    // duplicate IDs, and allowed plain-English linking phrases.
+    // Returns ONLY references ({ id, bookId, page, sentIndex, important, link }) —
+    // NEVER returns any sentence text from Gemini.
+    function validateGeminiOutput(parsed, idMap, alreadyShownKeys) {
+      const grouped = new Map();
+      const seenKeys = new Set(alreadyShownKeys || []);
+      let addedCount = 0;
+
+      for (const sec of parsed.sections || []) {
+        if (!sec || typeof sec.heading !== 'string') continue;
+        if (!HEADINGS_SET.has(sec.heading)) continue; // Ignore unknown headings
+        if (!Array.isArray(sec.items)) continue;
+
+        for (const item of sec.items) {
+          if (!item || typeof item.sentenceId !== 'string') continue;
+          const sid = item.sentenceId.trim();
+          const ref = idMap.get(sid);
+          if (!ref) continue; // Strictly ignore unknown sentence IDs
+
+          const refKey = ref.bookId + '::' + ref.page + '::' + ref.sentIndex;
+          if (seenKeys.has(refKey)) continue; // Deduplicate
+          seenKeys.add(refKey);
+
+          const validLink = sanitizeLinkPhrase(item.link);
+          const important = item.important === true;
+
+          if (!grouped.has(sec.heading)) grouped.set(sec.heading, []);
+          grouped.get(sec.heading).push({
+            id: ref.id,
+            bookId: ref.bookId,
+            page: ref.page,
+            sentIndex: ref.sentIndex,
+            important,
+            link: validLink
+          });
+          addedCount++;
+        }
+      }
+
+      return { grouped, seenKeys, addedCount };
+    }
+
+    // Always reads displayed sentence text straight from IndexedDB pages store!
+    async function hydrateSectionsFromDB(sectionRecords) {
+      const pageCache = new Map();
+      const sectionsOut = [];
+
+      // Keep canonical MBBS heading order
+      for (const heading of HEADINGS) {
+        const items = sectionRecords[heading];
+        if (!Array.isArray(items) || !items.length) continue;
+
+        const hydratedItems = [];
+        for (const item of items) {
+          const book = state.booksMap.get(item.bookId);
+          if (!book) continue; // Book deleted -> ignore
+
+          const pKey = item.bookId + '::' + item.page;
+          let sentences = pageCache.get(pKey);
+          if (sentences === undefined) {
+            const pageRec = await dbGetPage(item.bookId, item.page);
+            sentences = pageRec && pageRec.text ? splitSentences(pageRec.text) : null;
+            pageCache.set(pKey, sentences);
+          }
+          if (!sentences || item.sentIndex < 0 || item.sentIndex >= sentences.length) continue;
+
+          hydratedItems.push({
+            bookId: item.bookId,
+            bookName: book.name,
+            subject: book.subject,
+            page: item.page,
+            sentIndex: item.sentIndex,
+            text: sentences[item.sentIndex], // Strictly from IndexedDB!
+            important: item.important === true,
+            link: sanitizeLinkPhrase(item.link) // Re-validated on display too!
+          });
+        }
+
+        if (hydratedItems.length) {
+          sectionsOut.push({ heading, items: hydratedItems });
+        }
+      }
+
+      return sectionsOut;
+    }
+
+    /* =====================================================================
+       UI RENDERERS
+       ===================================================================== */
+    function initSubjectDropdown() {
+      const sel = $('subjectSelect');
+      clearEl(sel);
+      for (const subj of SUBJECTS) {
+        const opt = document.createElement('option');
+        opt.value = subj;
+        opt.textContent = subj;
+        sel.appendChild(opt);
+      }
+    }
+
+    function renderKeyScreen() {
+      const hasKey = Boolean(state.apiKey);
+      $('savedKeyBox').classList.toggle('hidden', !hasKey);
+      $('clearKeyBtn').classList.toggle('hidden', !hasKey);
+      $('keyContinueWrap').classList.toggle('hidden', !hasKey);
+
+      if (hasKey) {
+        $('savedKeyMasked').textContent = maskApiKey(state.apiKey);
+        $('savedKeyBadge').textContent = 'Saved';
+        $('savedKeyBadge').className = 'status-chip';
+      }
+    }
+
+    function renderBooksList() {
+      const container = $('booksListContainer');
+      clearEl(container);
+
+      const totalPages = state.books.reduce((sum, b) => sum + (b.pageCount || 0), 0);
+      const uniqueSubjects = new Set(state.books.map((b) => b.subject)).size;
+      $('booksSummaryMeta').textContent = state.books.length === 0
+        ? '0 books'
+        : state.books.length + (state.books.length === 1 ? ' book' : ' books') +
+          ' · ' + uniqueSubjects + (uniqueSubjects === 1 ? ' subject' : ' subjects') +
+          ' · ' + totalPages.toLocaleString() + ' pages';
+
+      if (state.books.length === 0) {
+        const empty = el('div', 'empty-state');
+        empty.appendChild(el('div', 'empty-state-title', 'No textbooks uploaded yet'));
+        empty.appendChild(el('div', 'empty-state-desc', 'Pick a subject above and upload an OCR PDF. You can add multiple books across all 19 MBBS subjects.'));
+        container.appendChild(empty);
+        return;
+      }
+
+      for (const book of state.books) {
+        const card = el('div', 'book-item');
+        const top = el('div', 'book-top');
+
+        const info = el('div', 'book-info');
+        info.appendChild(el('span', 'subject-tag', book.subject));
+        info.appendChild(el('div', 'book-name', book.name));
+
+        const ocrPct = book.pageCount ? Math.round(((book.ocrPageCount || 0) / book.pageCount) * 100) : 0;
+        const stats =
+          book.pageCount + (book.pageCount === 1 ? ' page' : ' pages') +
+          ' · ' + ocrPct + '% OCR text' +
+          ' · ' + formatBytes(book.size);
+        info.appendChild(el('div', 'book-stats', stats));
+
+        const delBtn = el('button', 'btn btn-secondary btn-sm', 'Delete');
+        delBtn.type = 'button';
+        delBtn.addEventListener('click', () => {
+          state.confirmDeleteBookId = state.confirmDeleteBookId === book.id ? null : book.id;
+          renderBooksList();
+        });
+
+        top.appendChild(info);
+        top.appendChild(delBtn);
+        card.appendChild(top);
+
+        if (state.confirmDeleteBookId === book.id) {
+          const confirmBar = el('div', 'delete-confirm');
+          confirmBar.appendChild(el('span', '', 'Delete this book and its word index?'));
+
+          const actions = el('div', 'btn-row');
+          actions.style.flex = '0 0 auto';
+
+          const cancelBtn = el('button', 'btn btn-secondary btn-sm', 'Cancel');
+          cancelBtn.type = 'button';
+          cancelBtn.addEventListener('click', () => {
+            state.confirmDeleteBookId = null;
+            renderBooksList();
+          });
+
+          const yesBtn = el('button', 'btn btn-danger btn-sm', 'Yes, delete');
+          yesBtn.type = 'button';
+          yesBtn.addEventListener('click', async () => {
+            yesBtn.disabled = true;
+            yesBtn.textContent = 'Deleting…';
+            try {
+              await dbDeleteBookCompletely(book.id);
+              state.confirmDeleteBookId = null;
+              await loadBooksIntoState();
+              showNotice($('uploadMessage'), 'info', 'Deleted "' + book.name + '" and removed its search index.');
+              // If active search contained sentences from this deleted book, re-hydrate safely.
+              if (state.activeResult) {
+                await rerenderActiveResult();
+              }
+            } catch (err) {
+              showNotice($('uploadMessage'), 'error', 'Could not delete book: ' + (err.message || err));
+            }
+          });
+
+          actions.appendChild(cancelBtn);
+          actions.appendChild(yesBtn);
+          confirmBar.appendChild(actions);
+          card.appendChild(confirmBar);
+        }
+
+        container.appendChild(card);
+      }
+    }
+
+    async function refreshHistoryUI() {
+      const wrap = $('historyWrap');
+      const list = $('historyList');
+      clearEl(list);
+
+      let items = [];
+      try {
+        items = await dbGetAllCache();
+      } catch (_) {
+        wrap.classList.add('hidden');
+        return;
+      }
+
+      if (!items.length) {
+        wrap.classList.add('hidden');
+        return;
+      }
+
+      items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      const shown = items.slice(0, 12);
+      wrap.classList.remove('hidden');
+
+      for (const rec of shown) {
+        const chip = el('div', 'history-chip');
+        const mainBtn = el('button', 'history-chip-main', rec.topic);
+        mainBtn.type = 'button';
+        mainBtn.title = rec.synonyms ? rec.topic + ' (' + rec.synonyms + ')' : rec.topic;
+        mainBtn.addEventListener('click', async () => {
+          $('topicInput').value = rec.topic;
+          $('synonymsInput').value = rec.synonyms || '';
+          await loadCachedSearchRecord(rec);
+        });
+
+        const delBtn = el('button', 'history-chip-del', '×');
+        delBtn.type = 'button';
+        delBtn.setAttribute('aria-label', 'Remove saved search ' + rec.topic);
+        delBtn.addEventListener('click', async () => {
+          await dbDeleteCache(rec.key);
+          refreshHistoryUI();
+        });
+
+        chip.appendChild(mainBtn);
+        chip.appendChild(delBtn);
+        list.appendChild(chip);
+      }
+    }
+
+    async function loadCachedSearchRecord(rec) {
+      clearEl($('searchStatus'));
+      state.activeResult = rec;
+      state.collapsedSections = new Set();
+      await rerenderActiveResult(true);
+    }
+
+    async function rerenderActiveResult(fromCache) {
+      const container = $('resultsContainer');
+      const toolbar = $('resultsToolbar');
+      const showMoreWrap = $('showMoreWrap');
+      clearEl(container);
+
+      const rec = state.activeResult;
+      if (!rec) {
+        toolbar.classList.add('hidden');
+        showMoreWrap.classList.add('hidden');
+        return;
+      }
+
+      const hydrated = await hydrateSectionsFromDB(rec.sections || {});
+      const totalDisplayed = hydrated.reduce((sum, s) => sum + s.items.length, 0);
+
+      if (totalDisplayed === 0) {
+        toolbar.classList.add('hidden');
+        showMoreWrap.classList.add('hidden');
+        const empty = el('div', 'empty-state');
+        empty.appendChild(el('div', 'empty-state-title', 'Not found in your books'));
+        empty.appendChild(el('div', 'empty-state-desc', 'No matching sentences were found for "' + rec.topic + '". Try adding synonyms or uploading more textbooks.'));
+        container.appendChild(empty);
+        return;
+      }
+
+      const totalImportant = hydrated.reduce(
+        (sum, s) => sum + s.items.filter((x) => x.important).length,
+        0
+      );
+
+      let summary = totalDisplayed + (totalDisplayed === 1 ? ' point' : ' points') +
+        ' · ' + hydrated.length + (hydrated.length === 1 ? ' heading' : ' headings');
+      if (rec.modelUsed) {
+        summary += ' · ' + (rec.usedFallback ? 'Backup model ' : '') + rec.modelUsed;
+      }
+      if (fromCache) {
+        summary += ' · Cached';
+      }
+      $('resultsSummaryText').textContent = summary;
+
+      const filterBtn = $('importantFilterBtn');
+      filterBtn.classList.toggle('active', state.importantOnly);
+      filterBtn.setAttribute('aria-pressed', state.importantOnly ? 'true' : 'false');
+      filterBtn.textContent = '★ Important only (' + totalImportant + ')';
+      toolbar.classList.remove('hidden');
+
+      let visibleCount = 0;
+      for (const sec of hydrated) {
+        const items = state.importantOnly ? sec.items.filter((x) => x.important) : sec.items;
+        if (!items.length) continue;
+        visibleCount += items.length;
+
+        const card = el('div', 'section-card');
+        const isCollapsed = state.collapsedSections.has(sec.heading);
+
+        const headerBtn = el('button', 'section-header' + (isCollapsed ? ' collapsed' : ''));
+        headerBtn.type = 'button';
+        headerBtn.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
+        headerBtn.appendChild(el('span', 'section-title', sec.heading));
+        headerBtn.appendChild(el('span', 'section-count', String(items.length)));
+
+        const body = el('div', 'section-body' + (isCollapsed ? ' hidden' : ''));
+
+        headerBtn.addEventListener('click', () => {
+          const nowCollapsed = !state.collapsedSections.has(sec.heading);
+          if (nowCollapsed) state.collapsedSections.add(sec.heading);
+          else state.collapsedSections.delete(sec.heading);
+          headerBtn.classList.toggle('collapsed', nowCollapsed);
+          headerBtn.setAttribute('aria-expanded', nowCollapsed ? 'false' : 'true');
+          body.classList.toggle('hidden', nowCollapsed);
+        });
+
+        for (const item of items) {
+          const btn = el('button', 'sentence-btn' + (item.important ? ' important' : ''));
+          btn.type = 'button';
+
+          if (item.link) {
+            btn.appendChild(el('span', 'link-phrase', item.link));
+          }
+
+          const line = el('div', 'sentence-line');
+          if (item.important) {
+            line.appendChild(el('span', 'star-mark', '★'));
+          }
+          line.appendChild(el('span', 'sentence-text', item.text));
+          btn.appendChild(line);
+
+          const cite = el('div', 'citation-row');
+          cite.appendChild(el('span', 'cite-subject', item.subject));
+          cite.appendChild(el('span', 'cite-dot', '·'));
+          cite.appendChild(el('span', '', item.bookName));
+          cite.appendChild(el('span', 'cite-dot', '·'));
+          cite.appendChild(el('span', '', 'PDF p. ' + item.page));
+          cite.appendChild(el('span', 'cite-hint', 'Tap for full page'));
+          btn.appendChild(cite);
+
+          btn.addEventListener('click', () => {
+            openPageModal(item.bookId, item.page, item.text);
+          });
+
+          body.appendChild(btn);
+        }
+
+        card.appendChild(headerBtn);
+        card.appendChild(body);
+        container.appendChild(card);
+      }
+
+      if (visibleCount === 0 && state.importantOnly) {
+        const empty = el('div', 'empty-state');
+        empty.appendChild(el('div', 'empty-state-title', 'No starred points yet'));
+        empty.appendChild(el('div', 'empty-state-desc', 'Turn off "Important only" to see all sentences mapped for this topic.'));
+        container.appendChild(empty);
+      }
+
+      const remaining = Array.isArray(rec.remainingRefs) ? rec.remainingRefs.length : 0;
+      if (remaining > 0) {
+        $('showMoreBtn').textContent = 'Show more (' + remaining + ' more candidate sentence' + (remaining === 1 ? '' : 's') + ')';
+        showMoreWrap.classList.remove('hidden');
+      } else {
+        showMoreWrap.classList.add('hidden');
+      }
+    }
+
+    /* =====================================================================
+       SEARCH WORKFLOW
+       ===================================================================== */
+    function makeCacheKey(topic, synonyms) {
+      const normTopic = topic.trim().toLowerCase().replace(/\s+/g, ' ');
+      const normSyns = synonyms
+        ? synonyms.split(',').map((s) => s.trim().toLowerCase().replace(/\s+/g, ' ')).filter(Boolean).sort().join(',')
+        : '';
+      return 'v1|' + getBooksSignature() + '|' + normTopic + '|' + normSyns;
+    }
+
+    function showSearchLoading(message) {
+      const host = $('searchStatus');
+      clearEl(host);
+      const box = el('div', 'loading-card');
+      box.appendChild(el('div', 'spinner'));
+      box.appendChild(el('div', '', message));
+      host.appendChild(box);
+    }
+
+    function showSearchError(err) {
+      const host = $('searchStatus');
+      clearEl(host);
+      const notice = el('div', 'notice error');
+      notice.setAttribute('role', 'alert');
+      notice.appendChild(el('div', '', err.message || 'Something went wrong.'));
+      if (err && err.code === 'BAD_KEY') {
+        const goKey = el('button', 'btn btn-secondary btn-sm', 'Open API Key screen');
+        goKey.type = 'button';
+        goKey.addEventListener('click', () => switchScreen('key'));
+        notice.appendChild(goKey);
+      }
+      host.appendChild(notice);
+    }
+
+    function mergeSectionMaps(existingObj, groupedMap) {
+      const merged = {};
+      for (const h of HEADINGS) {
+        const prev = Array.isArray(existingObj && existingObj[h]) ? existingObj[h].slice() : [];
+        const add = groupedMap.get(h) || [];
+        if (prev.length || add.length) {
+          merged[h] = prev.concat(add);
+        }
+      }
+      return merged;
+    }
+
+    async function runSearchBatch(isShowMore) {
+      if (state.searching) return;
+
+      if (state.books.length === 0) {
+        const host = $('searchStatus');
+        clearEl(host);
+        const notice = el('div', 'notice warn');
+        notice.appendChild(el('div', '', 'Upload at least one OCR PDF textbook before searching.'));
+        const goBooks = el('button', 'btn btn-secondary btn-sm', 'Go to Books');
+        goBooks.type = 'button';
+        goBooks.addEventListener('click', () => switchScreen('books'));
+        notice.appendChild(goBooks);
+        host.appendChild(notice);
+        return;
+      }
+
+      const topic = isShowMore ? state.activeResult.topic : $('topicInput').value.trim();
+      const synonyms = isShowMore ? state.activeResult.synonyms : $('synonymsInput').value.trim();
+
+      if (!topic) {
+        showSearchError(new Error('Please enter a topic or phrase to search.'));
+        return;
+      }
+
+      const cacheKey = makeCacheKey(topic, synonyms);
+
+      // On fresh search, return cached result immediately if it exists for current books.
+      if (!isShowMore) {
+        state.importantOnly = false;
+        state.collapsedSections = new Set();
+        const cached = await dbGetCache(cacheKey).catch(() => null);
+        if (cached) {
+          await loadCachedSearchRecord(cached);
+          const note = el('div', 'notice info');
+          note.appendChild(el('div', '', 'Showing saved result from your phone cache.'));
+          const refreshBtn = el('button', 'btn btn-secondary btn-sm', 'Re-run with Gemini');
+          refreshBtn.type = 'button';
+          refreshBtn.addEventListener('click', async () => {
+            await dbDeleteCache(cacheKey);
+            runSearchBatch(false);
+          });
+          note.appendChild(refreshBtn);
+          clearEl($('searchStatus'));
+          $('searchStatus').appendChild(note);
+          return;
+        }
+      }
+
+      state.searching = true;
+      $('searchSubmitBtn').disabled = true;
+      $('showMoreBtn').disabled = true;
+
+      try {
+        let remainingRefs;
+        let nextSeq = 1;
+        let existingSections = {};
+        let alreadyShownKeys = new Set();
+        let matchedPageCount = 0;
+
+        if (isShowMore && state.activeResult) {
+          remainingRefs = state.activeResult.remainingRefs || [];
+          nextSeq = state.activeResult.nextSeq || 1;
+          existingSections = state.activeResult.sections || {};
+          alreadyShownKeys = new Set(state.activeResult.shownKeys || []);
+          matchedPageCount = state.activeResult.matchedPageCount || 0;
+          if (!remainingRefs.length) {
+            $('showMoreWrap').classList.add('hidden');
+            return;
+          }
+        } else {
+          clearEl($('resultsContainer'));
+          $('resultsToolbar').classList.add('hidden');
+          $('showMoreWrap').classList.add('hidden');
+          showSearchLoading('Searching word index across your books…');
+
+          const terms = parseSearchTerms(topic, synonyms);
+          const gathered = await gatherOrderedSentenceCandidates(terms);
+          matchedPageCount = gathered.matchedPageCount;
+          remainingRefs = gathered.refs;
+
+          if (!remainingRefs.length) {
+            clearEl($('searchStatus'));
+            const empty = el('div', 'empty-state');
+            empty.appendChild(el('div', 'empty-state-title', 'Not found in your books'));
+            empty.appendChild(el('div', 'empty-state-desc', 'No indexed pages matched "' + topic + '". Try adding synonyms or another keyword.'));
+            $('resultsContainer').appendChild(empty);
+            state.activeResult = null;
+            return;
+          }
+        }
+
+        if (!state.apiKey) {
+          const err = new Error('Found matching pages, but you need to add and test your Gemini API key first.');
+          err.code = 'BAD_KEY';
+          showSearchError(err);
+          return;
+        }
+
+        // Hydrate text from IndexedDB for leftoverRefs that came from cache (without cached text)
+        const refsWithText = [];
+        const pCache = new Map();
+        for (const r of remainingRefs) {
+          if (typeof r.text === 'string') {
+            refsWithText.push(r);
+          } else {
+            const pKey = r.bookId + '::' + r.page;
+            let sents = pCache.get(pKey);
+            if (sents === undefined) {
+              const pageRec = await dbGetPage(r.bookId, r.page);
+              sents = pageRec && pageRec.text ? splitSentences(pageRec.text) : null;
+              pCache.set(pKey, sents);
+            }
+            const book = state.booksMap.get(r.bookId);
+            if (book && sents && r.sentIndex >= 0 && r.sentIndex < sents.length) {
+              refsWithText.push({
+                bookId: r.bookId,
+                bookName: book.name,
+                subject: book.subject,
+                page: r.page,
+                sentIndex: r.sentIndex,
+                text: sents[r.sentIndex]
+              });
+            }
+          }
+        }
+
+        const batch = buildGeminiPromptBatch(topic, synonyms, refsWithText, nextSeq);
+        if (!batch.batchRefs.length) {
+          if (!isShowMore) {
+            clearEl($('searchStatus'));
+            const empty = el('div', 'empty-state');
+            empty.appendChild(el('div', 'empty-state-title', 'Not found in your books'));
+            $('resultsContainer').appendChild(empty);
+          }
+          if (state.activeResult) {
+            state.activeResult.remainingRefs = [];
+            await dbPutCache(state.activeResult);
+            await rerenderActiveResult(false);
+          }
+          return;
+        }
+
+        const kb = Math.round(batch.charCount / 1024);
+        showSearchLoading(
+          (isShowMore ? 'Loading more points… ' : 'Organizing sentences with Gemini… ') +
+          '(' + batch.batchRefs.length + ' sentences, ' + kb + ' KB)'
+        );
+
+        const { parsed, modelUsed, usedFallback } = await callGeminiWithFallback(state.apiKey, batch.prompt);
+
+        const validated = validateGeminiOutput(parsed, batch.idMap, alreadyShownKeys);
+        const mergedSections = mergeSectionMaps(existingSections, validated.grouped);
+
+        // Store ONLY lightweight references in remainingRefs (no sentence text stored in cache!)
+        const lightLeftovers = batch.leftoverRefs.map((r) => ({
+          bookId: r.bookId,
+          page: r.page,
+          sentIndex: r.sentIndex
+        }));
+
+        const record = {
+          key: cacheKey,
+          topic,
+          synonyms,
+          createdAt: Date.now(),
+          modelUsed,
+          usedFallback,
+          matchedPageCount,
+          sections: mergedSections,
+          shownKeys: [...validated.seenKeys],
+          remainingRefs: lightLeftovers,
+          nextSeq: batch.nextSeq
+        };
+
+        state.activeResult = record;
+        await dbPutCache(record);
+        clearEl($('searchStatus'));
+
+        if (usedFallback) {
+          const note = el('div', 'notice warn');
+          note.appendChild(el('div', '', PRIMARY_MODEL + ' was busy or unavailable, so the backup model (' + FALLBACK_MODEL + ') organized these results.'));
+          $('searchStatus').appendChild(note);
+        }
+
+        await rerenderActiveResult(false);
+        refreshHistoryUI();
+      } catch (err) {
+        showSearchError(err);
+      } finally {
+        state.searching = false;
+        $('searchSubmitBtn').disabled = false;
+        $('showMoreBtn').disabled = false;
+      }
+    }
+
+    /* =====================================================================
+       FULL PAGE READER MODAL
+       ===================================================================== */
+    async function openPageModal(bookId, pageNum, highlightText) {
+      const book = state.booksMap.get(bookId);
+      if (!book) return;
+
+      const pageRec = await dbGetPage(bookId, pageNum);
+      const text = pageRec && pageRec.text ? pageRec.text : '(No text saved for this page.)';
+
+      state.modalContext = {
+        bookId,
+        bookName: book.name,
+        subject: book.subject,
+        page: pageNum,
+        pageCount: book.pageCount,
+        highlightText: highlightText || ''
+      };
+
+      $('modalTitle').textContent = book.name;
+      $('modalSubtitle').textContent = book.subject + ' · PDF page ' + pageNum + ' of ' + book.pageCount;
+      $('modalPageLabel').textContent = 'Page ' + pageNum + ' / ' + book.pageCount;
+      $('modalPrevBtn').disabled = pageNum <= 1;
+      $('modalNextBtn').disabled = pageNum >= book.pageCount;
+
+      const body = $('modalBody');
+      clearEl(body);
+
+      let highlightEl = null;
+      if (highlightText) {
+        const idx = text.indexOf(highlightText);
+        if (idx >= 0) {
+          body.appendChild(document.createTextNode(text.slice(0, idx)));
+          highlightEl = el('mark', 'page-highlight', highlightText);
+          body.appendChild(highlightEl);
+          body.appendChild(document.createTextNode(text.slice(idx + highlightText.length)));
+        } else {
+          // Try normalized whitespace match if line wrapping differed
+          const normIdx = text.replace(/\s+/g, ' ').indexOf(highlightText.replace(/\s+/g, ' '));
+          body.appendChild(document.createTextNode(text));
+          if (normIdx >= 0) {
+            body.scrollTop = 0;
+          }
+        }
+      } else {
+        body.appendChild(document.createTextNode(text));
+      }
+
+      $('pageModal').classList.add('open');
+      if (highlightEl) {
+        requestAnimationFrame(() => {
+          highlightEl.scrollIntoView({ block: 'center', behavior: 'instant' });
+        });
+      } else {
+        body.scrollTop = 0;
+      }
+    }
+
+    function closePageModal() {
+      $('pageModal').classList.remove('open');
+      state.modalContext = null;
+    }
+
+    /* =====================================================================
+       EVENT WIRING
+       ===================================================================== */
+    function bindEvents() {
+      // Bottom navigation
+      for (const id of ['navSearch', 'navBooks', 'navKey']) {
+        $(id).addEventListener('click', () => {
+          switchScreen($(id).getAttribute('data-screen'));
+        });
+      }
+
+      // Network status listeners
+      window.addEventListener('online', updateStatusChip);
+      window.addEventListener('offline', updateStatusChip);
+
+      // Screen 1: API Key
+      $('toggleKeyVisBtn').addEventListener('click', () => {
+        const input = $('apiKeyInput');
+        const showing = input.type === 'text';
+        input.type = showing ? 'password' : 'text';
+        $('toggleKeyVisBtn').textContent = showing ? 'Show' : 'Hide';
+      });
+
+      $('keyForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const candidate = $('apiKeyInput').value.trim();
+        if (!candidate) {
+          showNotice($('keyMessage'), 'error', 'Please paste your Gemini API key first.');
+          return;
+        }
+        const btn = $('testSaveKeyBtn');
+        btn.disabled = true;
+        btn.textContent = 'Testing…';
+        hideNotice($('keyMessage'));
+
+        try {
+          const result = await testGeminiApiKey(candidate);
+          state.apiKey = candidate;
+          localStorage.setItem(LS_KEY_API, candidate);
+          $('apiKeyInput').value = '';
+          $('apiKeyInput').type = 'password';
+          $('toggleKeyVisBtn').textContent = 'Show';
+          renderKeyScreen();
+          updateStatusChip();
+          showNotice(
+            $('keyMessage'),
+            'ok',
+            'Key works! Verified against ' + result.model + ' and saved locally on this device.'
+          );
+        } catch (err) {
+          showNotice($('keyMessage'), 'error', err.message || 'Could not verify your API key.');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Test & Save Key';
+        }
+      });
+
+      $('clearKeyBtn').addEventListener('click', () => {
+        state.apiKey = '';
+        localStorage.removeItem(LS_KEY_API);
+        renderKeyScreen();
+        updateStatusChip();
+        showNotice($('keyMessage'), 'info', 'API key removed from this device.');
+      });
+
+      $('continueToBooksBtn').addEventListener('click', () => switchScreen('books'));
+
+      // Screen 2: Books upload
+      const dropZone = $('uploadDropZone');
+      const fileInput = $('pdfFileInput');
+
+      dropZone.addEventListener('click', () => {
+        if (!state.uploading) fileInput.click();
+      });
+      dropZone.addEventListener('keydown', (e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && !state.uploading) {
+          e.preventDefault();
+          fileInput.click();
+        }
+      });
+
+      dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('dragover');
+      });
+      dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+      dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('dragover');
+        if (!state.uploading && e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+          handleSelectedPdfFiles(Array.from(e.dataTransfer.files));
+        }
+      });
+
+      fileInput.addEventListener('change', () => {
+        if (fileInput.files && fileInput.files.length) {
+          handleSelectedPdfFiles(Array.from(fileInput.files));
+        }
+        fileInput.value = '';
+      });
+
+      // Screen 3: Search
+      $('searchForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        runSearchBatch(false);
+      });
+
+      $('showMoreBtn').addEventListener('click', () => runSearchBatch(true));
+
+      $('importantFilterBtn').addEventListener('click', () => {
+        state.importantOnly = !state.importantOnly;
+        rerenderActiveResult(false);
+      });
+
+      $('clearHistoryBtn').addEventListener('click', async () => {
+        await dbClearCache();
+        refreshHistoryUI();
+      });
+
+      // Full-page reader modal
+      $('modalCloseBtn').addEventListener('click', closePageModal);
+      $('pageModal').addEventListener('click', (e) => {
+        if (e.target === $('pageModal')) closePageModal();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && $('pageModal').classList.contains('open')) {
+          closePageModal();
+        }
+      });
+      $('modalPrevBtn').addEventListener('click', () => {
+        if (state.modalContext && state.modalContext.page > 1) {
+          openPageModal(state.modalContext.bookId, state.modalContext.page - 1, '');
+        }
+      });
+      $('modalNextBtn').addEventListener('click', () => {
+        if (state.modalContext && state.modalContext.page < state.modalContext.pageCount) {
+          openPageModal(state.modalContext.bookId, state.modalContext.page + 1, '');
+        }
+      });
+    }
+
+    async function handleSelectedPdfFiles(files) {
+      if (state.uploading) return;
+      state.uploading = true;
+      hideNotice($('uploadMessage'));
+
+      const subject = $('subjectSelect').value;
+      const successes = [];
+      const failures = [];
+
+      for (const file of files) {
+        try {
+          const info = await processPdfUpload(file, subject);
+          successes.push(info);
+          await loadBooksIntoState();
+        } catch (err) {
+          failures.push(err.message || ('Failed to process ' + file.name));
+        }
+      }
+
+      state.uploading = false;
+      $('uploadProgressBox').classList.add('hidden');
+
+      if (successes.length && !failures.length) {
+        const msg = successes.length === 1
+          ? 'Added "' + successes[0].name + '" (' + successes[0].totalPages + ' pages, ' + successes[0].wordCount.toLocaleString() + ' indexed words).'
+          : 'Added ' + successes.length + ' books to ' + subject + '.';
+        showNotice($('uploadMessage'), 'ok', msg);
+      } else if (failures.length && !successes.length) {
+        showNotice($('uploadMessage'), 'error', failures.join(' '));
+      } else if (successes.length && failures.length) {
+        showNotice(
+          $('uploadMessage'),
+          'warn',
+          'Added ' + successes.length + ' book(s). Failed: ' + failures.join(' ')
+        );
+      }
+    }
+
+    /* =====================================================================
+       BOOTSTRAP
+       ===================================================================== */
+    async function init() {
+      initTheme();
+      initSubjectDropdown();
+      bindEvents();
+
+      try {
+        state.apiKey = localStorage.getItem(LS_KEY_API) || '';
+      } catch (_) {
+        state.apiKey = '';
+      }
+      renderKeyScreen();
+
+      try {
+        state.db = await openDB();
+        await loadBooksIntoState();
+      } catch (err) {
+        showNotice($('keyMessage'), 'error', err.message || 'Could not initialize phone storage.');
+      }
+
+      updateStatusChip();
+
+      // Always land on Screen 1 if no API key is saved yet.
+      if (!state.apiKey) {
+        switchScreen('key');
+      } else if (state.books.length === 0) {
+        switchScreen('books');
+      } else {
+        switchScreen('search');
+      }
+    }
+
+    // Minimal debug hook? No — keep globals completely clean. Only run init().
+    init();
+  })();
+  </script>
+</body>
+</html>
